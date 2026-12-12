@@ -1,0 +1,84 @@
+# ==============================================================================
+# Secrets et configuration locale (ne jamais committer)
+# ==============================================================================
+config/*.json
+!config/*.example.json
+.env
+.env.*
+!.env.example
+**/.streamlit/secrets.toml
+!**/.streamlit/secrets.example.toml
+supabase/.env
+supabase/.temp/
+supabase/.branches/
+*.jks
+*.keystore
+key.properties
+local.properties
+google-services.json
+
+# ==============================================================================
+# Modèles IA (fichiers volumineux hors dépôt)
+# ==============================================================================
+*.gguf
+*.ggml
+*.tflite
+*.onnx
+*.safetensors
+*.pt
+*.pth
+*.ckpt
+*.mdl
+*.fst
+*.weights
+models/
+**/vosk-model*/
+
+# ==============================================================================
+# Python (back-office Streamlit et outillage)
+# ==============================================================================
+.venv/
+venv/
+env/
+.virtualenv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+.eggs/
+.ipynb_checkpoints/
+
+# ==============================================================================
+# Dart / Flutter / Android / Gradle
+# ==============================================================================
+.dart_tool/
+.packages
+**/build/
+.flutter-plugins
+.flutter-plugins-dependencies
+**/.gradle/
+**/GeneratedPluginRegistrant.*
+app/android/captures/
+app/android/app/debug/
+app/android/app/profile/
+app/android/app/release/
+*.apk
+*.aab
+*.ap_
+coverage/
+
+# ==============================================================================
+# IDE & OS
+# ==============================================================================
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+*.log
+.venv*/
+tools/llama.cpp/

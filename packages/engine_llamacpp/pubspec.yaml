@@ -1,0 +1,18 @@
+name: engine_llamacpp
+description: Local llama.cpp engine adapter for Edge Assistant.
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: ^3.14.0
+
+resolution: workspace
+
+dependencies:
+  domain: ^0.1.0
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter

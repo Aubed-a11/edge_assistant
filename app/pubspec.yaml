@@ -1,0 +1,29 @@
+name: edge_assistant
+description: Composition root for Edge Assistant.
+publish_to: none
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.14.0
+
+resolution: workspace
+
+dependencies:
+  adapters: ^0.1.0
+  application: ^0.1.0
+  domain: ^0.1.0
+  engine_llamacpp: ^0.1.0
+  # engine_tflite: ^0.1.0  # Point de branchement vision (utilisateur)
+  engine_vosk: ^0.1.0
+  flutter:
+    sdk: flutter
+  flutter_riverpod: ^3.5.0
+  material_ui: ^1.13.0
+  ui: ^0.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
