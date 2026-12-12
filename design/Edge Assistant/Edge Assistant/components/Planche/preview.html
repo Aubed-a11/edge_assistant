@@ -1,0 +1,232 @@
+<!-- @dsCard group="Fondations" height=1340 width=960 subtitle="Planche des fondations : couches, sens métier, typographie, échelles" -->
+<!doctype html>
+<html lang="fr" style="background:#07060b">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..24,300,0,-25">
+<style>
+  html,body{margin:0;background:var(--bg-base)}
+  body{background:var(--bg-base);color:var(--text-primary);font-family:var(--font-sans);}
+  .ms{font-family:"Material Symbols Rounded";font-weight:300;font-size:var(--size-icon-s);line-height:1;font-variation-settings:"FILL" 0,"wght" 300,"GRAD" -25,"opsz" 20;display:inline-block}
+  .board{display:grid;grid-template-columns:360px 1fr;gap:var(--space-8);padding:var(--space-8);width:960px;box-sizing:border-box}
+  .cap{color:var(--text-tertiary);margin:0 0 var(--space-2)}
+  h3{margin:0 0 var(--space-3)}
+  .phone{position:relative;width:360px;height:806px;border-radius:var(--radius-l);overflow:hidden;background:var(--bg-base);border:var(--size-stroke) solid var(--stroke-hairline)}
+  .halo{position:absolute;inset:0;background:
+     radial-gradient(260px 220px at 50% 78%, color-mix(in srgb, var(--halo-violet) 45%, transparent), transparent 70%),
+     radial-gradient(200px 160px at 30% 88%, color-mix(in srgb, var(--halo-magenta) 22%, transparent), transparent 70%),
+     radial-gradient(220px 160px at 70% 90%, color-mix(in srgb, var(--halo-blue) 22%, transparent), transparent 70%)}
+  .strip{position:absolute;top:var(--space-3);left:var(--space-4);right:var(--space-4);height:var(--size-status-strip);display:flex;align-items:center;gap:var(--space-3);padding:0 var(--space-3);border-radius:var(--radius-pill);background:var(--surface-glass);border:var(--size-stroke) solid var(--stroke-hairline);color:var(--text-secondary)}
+  .strip span{display:inline-flex;align-items:center;gap:var(--space-1)}
+  .strip .gear{margin-left:auto;font-size:var(--size-icon-m)}
+  .conv{position:absolute;top:64px;left:var(--space-4);right:var(--space-4);display:flex;flex-direction:column;gap:var(--space-3)}
+  .user{align-self:flex-end;max-width:240px;padding:var(--space-3) var(--space-4);border-radius:var(--radius-m);background:var(--surface-raised);color:var(--text-primary)}
+  .card{padding:var(--space-4);border-radius:var(--radius-m);background:var(--glass-card-bg);border:var(--size-stroke) solid var(--glass-card-border)}
+  .card p{margin:0 0 var(--space-3)}
+  .row{display:flex;align-items:center;gap:var(--space-2);flex-wrap:wrap}
+  .badge{display:inline-flex;align-items:center;gap:var(--space-1);height:24px;padding:0 var(--space-2);border-radius:var(--radius-pill)}
+  .b-local{background:var(--provenance-local-container);color:var(--provenance-local)}
+  .b-cloud{background:var(--provenance-cloud-container);color:var(--provenance-cloud)}
+  .b-priv{background:var(--privacy-protected-container);color:var(--privacy-protected)}
+  .b-test{background:var(--mode-test-container);color:var(--mode-test)}
+  .b-warm{background:var(--thermal-warm-container);color:var(--thermal-warm)}
+  .b-hot{background:var(--thermal-hot-container);color:var(--thermal-hot)}
+  .ill{display:flex;gap:var(--space-4);flex-wrap:wrap}
+  .ill figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:var(--space-1);color:var(--text-tertiary)}
+  .ill img{width:64px;height:64px}
+  .b-err{background:var(--error-container);color:var(--error)}
+  .b-ok{background:var(--success-container);color:var(--success)}
+  .b-neutral{border:var(--size-stroke) solid var(--stroke-strong);color:var(--text-secondary)}
+  .why{color:var(--text-secondary);display:inline-flex;align-items:center;gap:var(--space-1)}
+  .orbwrap{position:absolute;left:0;right:0;bottom:104px;display:flex;flex-direction:column;align-items:center;gap:var(--space-3)}
+  .orb{position:relative;width:var(--size-orb);height:var(--size-orb);border-radius:50%;
+     background:conic-gradient(from 200deg, var(--orb-local-rim), var(--orb-local-core), var(--halo-blue), var(--orb-local-core), var(--orb-local-rim));
+     -webkit-mask:radial-gradient(circle, transparent 54px, #000 56px, #000 62px, transparent 64px);
+             mask:radial-gradient(circle, transparent 54px, #000 56px, #000 62px, transparent 64px)}
+  .dots{position:absolute;top:0;left:0;width:var(--size-orb);height:var(--size-orb)}
+  .dots i{position:absolute;left:50%;top:50%;width:3px;height:3px;margin:-1.5px;border-radius:50%;background:var(--orb-dots)}
+  .orbstate{color:var(--text-secondary)}
+  .nav{position:absolute;left:0;right:0;bottom:0;height:var(--size-nav);display:flex;justify-content:space-around;align-items:center;background:var(--nav-bg);border-top:var(--size-stroke) solid var(--stroke-hairline)}
+  .tab{display:flex;flex-direction:column;align-items:center;gap:var(--space-1);color:var(--nav-inactive-fg)}
+  .tab .ind{display:flex;justify-content:center;align-items:center;width:56px;height:28px;border-radius:var(--radius-pill)}
+  .tab.on{color:var(--nav-active-fg)}
+  .tab.on .ind{background:var(--nav-active-indicator)}
+  .tab .ms{font-size:var(--size-icon-l)}
+  .note{position:absolute;left:var(--space-4);right:var(--space-4);bottom:276px;color:var(--text-tertiary);text-align:center}
+  .right{min-width:0;display:flex;flex-direction:column;gap:var(--space-6)}
+  .surfaces{display:grid;grid-template-columns:repeat(5,1fr);gap:var(--space-2)}
+  .sw{height:72px;border-radius:var(--radius-s);border:var(--size-stroke) solid var(--stroke-hairline);padding:var(--space-2);display:flex;flex-direction:column;justify-content:flex-end;box-sizing:border-box}
+  .sw.halo2{background:var(--surface-glass);position:relative;overflow:hidden}
+  .sem{display:flex;flex-wrap:wrap;gap:var(--space-2)}
+  .acts{display:flex;flex-wrap:wrap;gap:var(--space-3);align-items:center}
+  .pill{display:inline-flex;align-items:center;gap:var(--space-2);height:var(--size-touch);padding:0 var(--space-6);border-radius:var(--radius-pill);box-sizing:border-box}
+  .pill.p{background:var(--pill-primary-bg);color:var(--pill-primary-fg)}
+  .pill.s{border:var(--size-stroke) solid var(--pill-secondary-border);color:var(--pill-secondary-fg)}
+  .tag{display:inline-flex;align-items:center;gap:var(--space-1);height:28px;padding:0 var(--space-3);border-radius:var(--radius-pill);border:var(--size-stroke) solid var(--stroke-strong);color:var(--text-primary)}
+  .tile{width:var(--size-icon-tile);height:var(--size-icon-tile);border-radius:var(--radius-s);background:var(--icon-tile-bg);border:var(--size-stroke) solid var(--icon-tile-border);display:flex;align-items:center;justify-content:center;color:var(--icon-tile-fg)}
+  .tile .ms{font-size:var(--size-icon-m)}
+  .focus{outline:var(--size-focus) solid var(--focus-ring);outline-offset:2px}
+  .ramp{display:grid;grid-template-columns:96px 1fr;gap:var(--space-1) var(--space-4);align-items:baseline}
+  .ramp .k{color:var(--text-tertiary)}
+  .scales{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-6)}
+  .sp{display:flex;align-items:center;gap:var(--space-2);color:var(--text-tertiary)}
+  .sp b{display:block;height:8px;background:var(--brand);border-radius:2px}
+  .rad{display:flex;gap:var(--space-3);align-items:flex-end}
+  .rad div{width:56px;height:56px;border:var(--size-stroke) solid var(--stroke-strong);background:var(--surface-raised);display:flex;align-items:flex-end;justify-content:center;padding-bottom:var(--space-1);box-sizing:border-box;color:var(--text-tertiary)}
+  table{border-collapse:collapse;width:100%}
+  td,th{text-align:left;padding:var(--space-1) var(--space-2) var(--space-1) 0;border-bottom:var(--size-stroke) solid var(--stroke-hairline)}
+  th{color:var(--text-tertiary);font-weight:500}
+  .mono{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<div class="board">
+  <div>
+    <p class="cap label-m">Démonstration des couches · 360 × 806 dp · pas une maquette</p>
+    <div class="phone">
+      <div class="halo"></div>
+      <div class="strip label-s">
+        <span><i class="ms">wifi</i>Wi-Fi</span>
+        <span><i class="ms">thermostat</i>Normal</span>
+        <span><i class="ms">sync</i>3 en attente</span>
+        <i class="ms gear">settings</i>
+      </div>
+      <div class="conv">
+        <div class="user body-m">Quelle est la capitale du Niger ?</div>
+        <div class="card">
+          <p class="body-l">Niamey. C'est aussi la plus grande ville du pays, sur le fleuve Niger.</p>
+          <div class="row">
+            <span class="badge b-local label-m"><i class="ms">memory</i>Local <span class="metric-s mono">· 2,4 s</span></span>
+            <span class="why body-s"><i class="ms">info</i>Pourquoi local ?</span>
+          </div>
+        </div>
+        <div class="card">
+          <p class="body-m" style="color:var(--text-secondary)">Résume mon dernier message à Awa.</p>
+          <div class="row">
+            <span class="badge b-priv label-m"><i class="ms">lock</i>Gardé en local</span>
+            <span class="body-s" style="color:var(--text-secondary)">Données personnelles détectées</span>
+          </div>
+        </div>
+      </div>
+      <div class="note label-m">Halo = image fixe. Texte = toujours sur verre uni.</div>
+      <div class="orbwrap">
+        <div style="position:relative;width:var(--size-orb);height:var(--size-orb)">
+          <div class="orb"></div>
+          <div class="dots" id="dots"></div>
+        </div>
+        <span class="orbstate label-m">Appuyez pour parler</span>
+      </div>
+      <div class="nav">
+        <div class="tab on"><span class="ind"><i class="ms">graphic_eq</i></span><span class="label-m">Assistant</span></div>
+        <div class="tab"><span class="ind"><i class="ms">monitoring</i></span><span class="label-m">Mesures</span></div>
+        <div class="tab"><span class="ind"><i class="ms">deployed_code</i></span><span class="label-m">Modèles</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="right">
+    <section>
+      <h3 class="title-m">Surfaces</h3>
+      <div class="surfaces label-m">
+        <div class="sw" style="background:var(--bg-base)">bg-base</div>
+        <div class="sw halo2"><div style="position:absolute;inset:0;background:radial-gradient(circle at 30% 20%, color-mix(in srgb,var(--halo-violet) 45%,transparent), transparent 70%);z-index:0"></div><div style="position:absolute;inset:14px 8px 8px 8px;border-radius:var(--radius-s);background:var(--surface-glass);border:var(--size-stroke) solid var(--stroke-hairline);z-index:1;display:flex;align-items:flex-end;padding:6px">surface-glass</div></div>
+        <div class="sw" style="background:var(--surface-raised)">surface-raised</div>
+        <div class="sw" style="background:var(--surface-sunken)">surface-sunken</div>
+        <div class="sw" style="background:var(--surface-inverse);color:var(--on-inverse)">surface-inverse</div>
+      </div>
+    </section>
+
+    <section>
+      <h3 class="title-m">Sens métier · toujours icône + mot · jaune = thermique seulement</h3>
+      <div class="sem label-m">
+        <span class="badge b-local"><i class="ms">memory</i>Local</span>
+        <span class="badge b-cloud"><i class="ms">cloud</i>Cloud</span>
+        <span class="badge b-priv"><i class="ms">lock</i>Gardé en local</span>
+        <span class="badge b-test"><i class="ms">science</i>Test</span>
+        <span class="badge b-neutral"><i class="ms">wifi</i>Wi-Fi</span>
+        <span class="badge b-neutral"><i class="ms">signal_cellular_alt</i>4G</span>
+        <span class="badge b-neutral" style="color:var(--network-offline)"><i class="ms">wifi_off</i>Hors ligne</span>
+        <span class="badge b-neutral"><i class="ms">thermostat</i>Normal</span>
+        <span class="badge b-warm"><i class="ms">thermostat</i>Tiède</span>
+        <span class="badge b-hot"><i class="ms">thermostat</i>Chaud</span>
+        <span class="badge b-ok"><i class="ms">check_circle</i>Exécuté</span>
+        <span class="badge b-err"><i class="ms">error</i>Échec</span>
+      </div>
+    </section>
+
+    <section>
+      <h3 class="title-m">Actions et repères</h3>
+      <div class="acts">
+        <span class="pill p label-l"><i class="ms">mic</i>Parler</span>
+        <span class="pill s label-l">Annuler</span>
+        <span class="tag label-m"><i class="ms">tune</i>Routeur</span>
+        <span class="tile"><i class="ms">alarm</i></span>
+        <span class="tile focus"><i class="ms">wifi</i></span>
+        <span class="label-m" style="color:var(--text-tertiary)">← focus-ring 2 dp</span>
+      </div>
+    </section>
+
+    <section>
+      <h3 class="title-m">Typographie · Outfit + JetBrains Mono</h3>
+      <div class="ramp">
+        <span class="k label-m">display-l</span><span class="display-l">Bonjour</span>
+        <span class="k label-m">headline</span><span class="headline">Local contre cloud</span>
+        <span class="k label-m">title-m</span><span class="title-m">Qwen2.5 0,5B · Q4</span>
+        <span class="k label-m">body-l</span><span class="body-l">Niamey est la capitale du Niger.</span>
+        <span class="k label-m">body-s</span><span class="body-s" style="color:var(--text-secondary)">Règle 2 : mode privé désactivé → suite.</span>
+        <span class="k label-m">metric-l</span><span class="metric-l">p95 6,8 s</span>
+        <span class="k label-m">metric-m</span><span class="metric-m">1er mot 2 412 ms · 5,3 t/s</span>
+      </div>
+    </section>
+
+    <section>
+      <h3 class="title-m">Illustrations 3D · 64–96 dp, jamais dans un badge</h3>
+      <div class="ill"><figure><img src="/_blob/f0ae9f488faca3277d8f4117f4e77fed" alt=""><span class="label-m">profil-materiel</span></figure><figure><img src="/_blob/e7b30701b3a5004d6786f8c8766a97be" alt=""><span class="label-m">modele-ia</span></figure><figure><img src="/_blob/a41796cdf00ecd246af29ba42d66f794" alt=""><span class="label-m">vision</span></figure><figure><img src="/_blob/d1b73e6cfa98f3130cf60598b912f986" alt=""><span class="label-m">confidentialite</span></figure><figure><img src="/_blob/b7f4694b3f688884dc044c17d1b8e472" alt=""><span class="label-m">telechargement</span></figure><figure><img src="/_blob/4cef81d7ca4bcd451e21554c684d8c32" alt=""><span class="label-m">mesures</span></figure><figure><img src="/_blob/af8ec98d7b7b4bd5c0ad2145d0326dde" alt=""><span class="label-m">cloud</span></figure><figure><img src="/_blob/438d5c98c596826ac13f4a350276ff08" alt=""><span class="label-m">thermique-chaud</span></figure></div>
+    </section>
+
+    <section class="scales">
+      <div>
+        <h3 class="title-m">Espacement · grille 4 dp</h3>
+        <div class="sp label-m"><b style="width:var(--space-1)"></b>4</div>
+        <div class="sp label-m"><b style="width:var(--space-2)"></b>8</div>
+        <div class="sp label-m"><b style="width:var(--space-3)"></b>12</div>
+        <div class="sp label-m"><b style="width:var(--space-4)"></b>16</div>
+        <div class="sp label-m"><b style="width:var(--space-6)"></b>24</div>
+        <div class="sp label-m"><b style="width:var(--space-8)"></b>32</div>
+        <div class="sp label-m"><b style="width:var(--space-12)"></b>48</div>
+        <div class="sp label-m"><b style="width:var(--space-16)"></b>64</div>
+      </div>
+      <div>
+        <h3 class="title-m">Rayons</h3>
+        <div class="rad label-m">
+          <div style="border-radius:var(--radius-s)">12</div>
+          <div style="border-radius:var(--radius-m)">20</div>
+          <div style="border-radius:var(--radius-l)">28</div>
+          <div style="border-radius:var(--radius-pill);width:96px">pilule</div>
+        </div>
+        <h3 class="title-m" style="margin-top:var(--space-6)">Budget d'animation</h3>
+        <table class="body-s">
+          <tr><th>Phase</th><th>Sphère</th><th>i/s</th></tr>
+          <tr><td>Repos, écoute</td><td>animée</td><td class="mono">60</td></tr>
+          <tr><td>Génération</td><td>simplifiée</td><td class="mono">≤ 30</td></tr>
+          <tr><td>Mode test</td><td>statique</td><td class="mono">0</td></tr>
+          <tr><td>Réduire animations</td><td>statique</td><td class="mono">0</td></tr>
+        </table>
+        <p class="body-s" style="color:var(--text-secondary);margin:var(--space-2) 0 0">Durées <span class="mono">100 · 150 · 200 ms</span> · courbes standard et decelerate</p>
+      </div>
+    </section>
+  </div>
+</div>
+<script>
+  const d = document.getElementById('dots');
+  for (let i = 0; i < 48; i++) {
+    const a = (50 + i * 1.7) * Math.PI / 180;
+    const r = 44 + (i % 4) * 2.2 + Math.sin(i * 0.7) * 2;
+    const el = document.createElement('i');
+    el.style.transform = `translate(${Math.cos(a) * r}px, ${Math.sin(a) * r}px)`;
+    el.style.opacity = (0.35 + 0.65 * Math.sin(i / 47 * Math.PI)).toFixed(2);
+    d.appendChild(el);
+  }
+</script>
+</body>
+</html>

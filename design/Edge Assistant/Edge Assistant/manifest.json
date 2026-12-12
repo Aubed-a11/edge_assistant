@@ -1,0 +1,165 @@
+{
+  "manifestVersion": 3,
+  "name": "Edge Assistant",
+  "namespace": "Ea",
+  "files": [
+    "assets/Illustrations/README.md",
+    "contraste.md",
+    "decisions.md",
+    "flutter.md",
+    "fonts/JetBrainsMono-400.woff2",
+    "fonts/JetBrainsMono-500.woff2",
+    "fonts/Outfit-300.woff2",
+    "fonts/Outfit-400.woff2",
+    "fonts/Outfit-500.woff2",
+    "fonts/Outfit-600.woff2",
+    "handoff/tokens.json",
+    "tokens.css"
+  ],
+  "libraries": [],
+  "components": [
+    {
+      "name": "Contrastes",
+      "group": "Fondations"
+    },
+    {
+      "name": "Planche",
+      "group": "Fondations"
+    }
+  ],
+  "assetGroups": [
+    {
+      "name": "Illustrations",
+      "order": [
+        "profil-materiel.webp",
+        "confidentialite.webp",
+        "modele-ia.webp",
+        "telechargement.webp",
+        "mesures.webp",
+        "latence.webp",
+        "banc-de-mesure.webp",
+        "vision.webp",
+        "cloud.webp",
+        "thermique-chaud.webp",
+        "erreur.webp"
+      ],
+      "files": [
+        {
+          "path": "assets/Illustrations/profil-materiel.webp",
+          "id": "f0ae9f488faca3277d8f4117f4e77fed"
+        },
+        {
+          "path": "assets/Illustrations/confidentialite.webp",
+          "id": "d1b73e6cfa98f3130cf60598b912f986"
+        },
+        {
+          "path": "assets/Illustrations/modele-ia.webp",
+          "id": "e7b30701b3a5004d6786f8c8766a97be"
+        },
+        {
+          "path": "assets/Illustrations/telechargement.webp",
+          "id": "b7f4694b3f688884dc044c17d1b8e472"
+        },
+        {
+          "path": "assets/Illustrations/mesures.webp",
+          "id": "4cef81d7ca4bcd451e21554c684d8c32"
+        },
+        {
+          "path": "assets/Illustrations/latence.webp",
+          "id": "8eccf905b5d8c9bfedd0d1ed12642765"
+        },
+        {
+          "path": "assets/Illustrations/banc-de-mesure.webp",
+          "id": "5e3e1b36c80399c279683d4f9de3178c"
+        },
+        {
+          "path": "assets/Illustrations/vision.webp",
+          "id": "a41796cdf00ecd246af29ba42d66f794"
+        },
+        {
+          "path": "assets/Illustrations/cloud.webp",
+          "id": "af8ec98d7b7b4bd5c0ad2145d0326dde"
+        },
+        {
+          "path": "assets/Illustrations/thermique-chaud.webp",
+          "id": "438d5c98c596826ac13f4a350276ff08"
+        },
+        {
+          "path": "assets/Illustrations/erreur.webp",
+          "id": "acfc34f1c410c13885261a776f215715"
+        }
+      ]
+    }
+  ],
+  "storage": {
+    "files": {
+      "assets/Illustrations/banc-de-mesure.webp": {
+        "store": "blob",
+        "id": "5e3e1b36c80399c279683d4f9de3178c",
+        "bytes": 7058,
+        "type": "image/webp"
+      },
+      "assets/Illustrations/cloud.webp": {
+        "store": "blob",
+        "id": "af8ec98d7b7b4bd5c0ad2145d0326dde",
+        "bytes": 11042,
+        "type": "image/webp"
+      },
+      "assets/Illustrations/confidentialite.webp": {
+        "store": "blob",
+        "id": "d1b73e6cfa98f3130cf60598b912f986",
+        "bytes": 9726,
+        "type": "image/webp"
+      },
+      "assets/Illustrations/erreur.webp": {
+        "store": "blob",
+        "id": "acfc34f1c410c13885261a776f215715",
+        "bytes": 6544,
+        "type": "image/webp"
+      },
+      "assets/Illustrations/latence.webp": {
+        "store": "blob",
+        "id": "8eccf905b5d8c9bfedd0d1ed12642765",
+        "bytes": 8256,
+        "type": "image/webp"
+      },
+      "assets/Illustrations/mesures.webp": {
+        "store": "blob",
+        "id": "4cef81d7ca4bcd451e21554c684d8c32",
+        "bytes": 11536,
+        "type": "image/webp"
+      },
+      "assets/Illustrations/modele-ia.webp": {
+        "store": "blob",
+        "id": "e7b30701b3a5004d6786f8c8766a97be",
+        "bytes": 11920,
+        "type": "image/webp"
+      },
+      "assets/Illustrations/profil-materiel.webp": {
+        "store": "blob",
+        "id": "f0ae9f488faca3277d8f4117f4e77fed",
+        "bytes": 3846,
+        "type": "image/webp"
+      },
+      "assets/Illustrations/telechargement.webp": {
+        "store": "blob",
+        "id": "b7f4694b3f688884dc044c17d1b8e472",
+        "bytes": 6852,
+        "type": "image/webp"
+      },
+      "assets/Illustrations/thermique-chaud.webp": {
+        "store": "blob",
+        "id": "438d5c98c596826ac13f4a350276ff08",
+        "bytes": 13926,
+        "type": "image/webp"
+      },
+      "assets/Illustrations/vision.webp": {
+        "store": "blob",
+        "id": "a41796cdf00ecd246af29ba42d66f794",
+        "bytes": 8908,
+        "type": "image/webp"
+      }
+    },
+    "blobBytesUsed": 99614
+  }
+}

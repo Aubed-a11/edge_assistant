@@ -1,0 +1,309 @@
+/* Edge Assistant — generated from tokens.json */
+:root, [data-theme="dark"] {
+  --neutral-0: #07060b; /* [Primitif] Base quasi noire de l'application. */
+  --neutral-50: #0d0b14; /* [Primitif] Fond des feuilles du bas, sous le verre. */
+  --neutral-100: #15121e; /* [Primitif] Teinte du verre (cartes), appliquée en semi-transparence. */
+  --neutral-150: #1c1928; /* [Primitif] Surface relevée opaque. */
+  --neutral-200: #252134; /* [Primitif] Surface pressée / piste de jauge. */
+  --neutral-300: #353048; /* [Primitif] Contour fort opaque. */
+  --neutral-500: #6f6988; /* [Primitif] Icônes désactivées. */
+  --neutral-600: #9a94b0; /* [Primitif] Texte tertiaire. */
+  --neutral-700: #bdb7cf; /* [Primitif] Texte atténué. */
+  --neutral-900: #f4f2fa; /* [Primitif] Texte principal, fond du bouton principal. */
+  --white-a06: #ffffff0f; /* [Primitif] Remplissage verre léger. */
+  --white-a12: #ffffff1f; /* [Primitif] Liseré 1 px des cartes. */
+  --white-a40: #ffffff66; /* [Primitif] Contour des boutons secondaires et des étiquettes (3:1 sur le fond). */
+  --black-a72: #000000b8; /* [Primitif] Voile derrière les feuilles. */
+  --violet-200: #ddd0ff; /* [Primitif] Texte sur fond violet foncé. */
+  --violet-300: #c0a8ff; /* [Primitif] Texte de marque, anneau de focus. */
+  --violet-400: #9f7cff; /* [Primitif] Accent de marque (icônes actives, interrupteurs). */
+  --violet-500: #7d55f2; /* [Primitif] Cœur de la sphère locale, halos. */
+  --violet-700: #3d1f8f; /* [Primitif] Conteneur de marque. */
+  --violet-900: #1d0f4a; /* [Primitif] Fond des étiquettes de marque. */
+  --magenta-300: #f3a6e8; /* [Primitif] Second ton du local en texte. */
+  --magenta-400: #e46fd2; /* [Primitif] Reflet magenta de la sphère locale. */
+  --cyan-300: #8fdcff; /* [Primitif] Texte de provenance cloud. */
+  --cyan-400: #4cc3f5; /* [Primitif] Cœur de la sphère cloud. */
+  --blue-500: #4a6cf7; /* [Primitif] Reflet bleu de la sphère cloud et des halos. */
+  --cyan-900: #0b2a3a; /* [Primitif] Fond des étiquettes cloud. */
+  --teal-300: #6fe3bf; /* [Primitif] Succès (vert bleuté, loin de l'axe rouge-vert). */
+  --teal-900: #0c2e26; /* [Primitif] Fond des messages de succès. */
+  --amber-300: #f7c873; /* [Primitif] Thermique tiède. Le jaune est réservé au thermique. */
+  --amber-900: #33240a; /* [Primitif] Fond de l'état thermique tiède. */
+  --coral-300: #ff9b8f; /* [Primitif] Erreur, thermique chaud. */
+  --coral-900: #3a1412; /* [Primitif] Fond des erreurs et du thermique chaud. */
+  --green-300: #8fe38a; /* [Primitif] Mode test (vert labo, distinct de l'ambre et du corail thermiques). */
+  --green-900: #132e12; /* [Primitif] Fond de l'étiquette mode test. */
+  --bg-base: var(--neutral-0); /* [Sémantique] Fond de tous les écrans. Les halos se posent dessus, jamais le texte directement. */
+  --surface-glass: #15121ed9; /* [Sémantique] Cartes « en verre » : neutral-100 à 85 % d'opacité + stroke-hairline. Tout texte courant se pose ici. */
+  --surface-raised: var(--neutral-150); /* [Sémantique] Feuilles du bas, menus, barre de navigation (opaques). */
+  --surface-sunken: var(--neutral-50); /* [Sémantique] Zones creuses : champ de saisie, piste de graphique. */
+  --surface-pressed: var(--neutral-200); /* [Sémantique] État pressé d'une carte ou d'une ligne. */
+  --surface-inverse: var(--neutral-900); /* [Sémantique] Bouton pilule principal (blanc sur sombre). */
+  --on-inverse: var(--neutral-0); /* [Sémantique] Texte et icône sur surface-inverse. */
+  --stroke-hairline: var(--white-a12); /* [Sémantique] Liseré 1 px de chaque carte et de la barre d'état. Remplace l'ombre. */
+  --stroke-strong: var(--white-a40); /* [Sémantique] Contour du bouton secondaire et des étiquettes pilule. */
+  --scrim: var(--black-a72); /* [Sémantique] Voile derrière une feuille du bas ou une confirmation. */
+  --text-primary: var(--neutral-900); /* [Sémantique] Titres et texte courant sur bg-base, surface-glass, surface-raised. */
+  --text-secondary: var(--neutral-700); /* [Sémantique] Texte atténué (sous-titres, légendes) sur bg-base, surface-glass, surface-raised. */
+  --text-tertiary: var(--neutral-600); /* [Sémantique] Métadonnées (heure, unités) sur bg-base, surface-glass, surface-raised. Jamais pour une consigne. */
+  --text-disabled: var(--neutral-500); /* [Sémantique] Libellé désactivé (exempté WCAG, toujours accompagné d'un état). */
+  --brand: var(--violet-400); /* [Sémantique] Accent : onglet actif, interrupteur, icône active. Contraste 3:1 minimum (marque non textuelle). */
+  --brand-text: var(--violet-300); /* [Sémantique] Liens et texte de marque sur bg-base, surface-glass, surface-raised. */
+  --brand-container: var(--violet-900); /* [Sémantique] Fond d'étiquette de marque, onglet actif de la barre du bas. */
+  --on-brand-container: var(--violet-200); /* [Sémantique] Texte sur brand-container. */
+  --focus-ring: var(--violet-300); /* [Sémantique] Anneau de focus 2 px, plein, sur toutes les surfaces. */
+  --success: var(--teal-300); /* [Sémantique] Succès (texte, icône) sur toutes les surfaces sombres. Toujours avec icône + mot. */
+  --success-container: var(--teal-900); /* [Sémantique] Fond d'un message de succès. */
+  --warning: var(--neutral-900); /* [Sémantique] Avertissement non thermique : texte clair + triangle, sans couleur (le jaune est réservé au thermique). */
+  --warning-container: var(--neutral-200); /* [Sémantique] Fond d'un avertissement non thermique. */
+  --error: var(--coral-300); /* [Sémantique] Erreur. Toujours avec icône + mot. */
+  --error-container: var(--coral-900); /* [Sémantique] Fond d'une erreur. */
+  --info: var(--neutral-700); /* [Sémantique] Information neutre (pas de couleur propre : on garde le bleu pour le cloud). */
+  --provenance-local: var(--violet-300); /* [Sémantique] Réponse produite sur le téléphone : badge, libellé « Local ». Toujours avec l'icône puce. */
+  --provenance-local-accent: var(--magenta-400); /* [Sémantique] Second ton du local (reflet de la sphère, barre de graphique). */
+  --provenance-local-container: var(--violet-900); /* [Sémantique] Fond du badge Local. */
+  --provenance-cloud: var(--cyan-300); /* [Sémantique] Réponse produite dans le cloud : badge, libellé « Cloud ». Toujours avec l'icône nuage. */
+  --provenance-cloud-accent: var(--blue-500); /* [Sémantique] Second ton du cloud (reflet de la sphère, barre de graphique). Non textuel. */
+  --provenance-cloud-container: var(--cyan-900); /* [Sémantique] Fond du badge Cloud. */
+  --privacy-protected: var(--violet-300); /* [Sémantique] Requête gardée en local pour confidentialité. Toujours avec le cadenas. */
+  --privacy-protected-container: var(--violet-900); /* [Sémantique] Fond de l'avis de confidentialité. */
+  --thermal-normal: var(--neutral-700); /* [Sémantique] Thermique normal : discret, comme Wi-Fi et mode normal (icône + « Normal »). */
+  --thermal-warm: var(--amber-300); /* [Sémantique] Thermique tiède : le bandeau prend la parole. Seul usage du jaune. */
+  --thermal-warm-container: var(--amber-900); /* [Sémantique] Fond de l'étiquette thermique tiède. */
+  --thermal-hot-container: var(--coral-900); /* [Sémantique] Fond de l'étiquette thermique chaud. */
+  --thermal-hot: var(--coral-300); /* [Sémantique] Thermique chaud : le routeur bascule vers le cloud ou réduit les threads. */
+  --network-wifi: var(--neutral-700); /* [Sémantique] Wi-Fi : état normal, discret. */
+  --network-cellular: var(--neutral-700); /* [Sémantique] 4G : état normal, discret. */
+  --network-offline: var(--neutral-900); /* [Sémantique] Hors ligne : texte clair + Wi-Fi barré, sans couleur d'alarme. */
+  --mode-normal: var(--neutral-700); /* [Sémantique] Mode normal (discret). */
+  --mode-test: var(--green-300); /* [Sémantique] Mode test : mesures en cours, sphère statique. Visible en permanence. Vert, jamais jaune. */
+  --mode-test-container: var(--green-900); /* [Sémantique] Fond de l'étiquette mode test. */
+  --halo-violet: var(--violet-500); /* [Sémantique] Couleur des halos pré-rendus (images de fond). Jamais derrière du texte. */
+  --halo-magenta: var(--magenta-400); /* [Sémantique] Second halo pré-rendu. */
+  --halo-blue: var(--blue-500); /* [Sémantique] Troisième halo pré-rendu (bas de l'anneau). */
+  --pill-primary-bg: var(--surface-inverse); /* [Composant] Fond du bouton pilule principal. */
+  --pill-primary-fg: var(--on-inverse); /* [Composant] Texte du bouton pilule principal. */
+  --pill-secondary-border: var(--stroke-strong); /* [Composant] Contour 1 px du bouton pilule secondaire. */
+  --pill-secondary-fg: var(--text-primary); /* [Composant] Texte du bouton pilule secondaire. */
+  --glass-card-bg: var(--surface-glass); /* [Composant] Fond de EaGlassCard. */
+  --glass-card-border: var(--stroke-hairline); /* [Composant] Liseré de EaGlassCard. */
+  --icon-tile-bg: var(--surface-raised); /* [Composant] Fond de la tuile d'icône 40 dp. */
+  --icon-tile-border: var(--stroke-hairline); /* [Composant] Liseré de la tuile d'icône. */
+  --icon-tile-fg: var(--text-primary); /* [Composant] Icône fine dans la tuile. */
+  --nav-bg: var(--surface-raised); /* [Composant] Fond de EaBottomNav. */
+  --nav-active-indicator: var(--brand-container); /* [Composant] Pilule derrière l'onglet actif. */
+  --nav-active-fg: var(--on-brand-container); /* [Composant] Icône et libellé de l'onglet actif. */
+  --nav-inactive-fg: var(--text-secondary); /* [Composant] Icône et libellé des onglets inactifs. */
+  --orb-local-core: var(--halo-violet); /* [Composant] Cœur de la sphère en provenance locale. */
+  --orb-local-rim: var(--provenance-local-accent); /* [Composant] Reflet de l'anneau local. */
+  --orb-cloud-core: var(--provenance-cloud); /* [Composant] Cœur de la sphère en provenance cloud. */
+  --orb-cloud-rim: var(--provenance-cloud-accent); /* [Composant] Reflet de l'anneau cloud. */
+  --orb-dots: var(--text-primary); /* [Composant] Points réactifs au son (≤ 64). */
+  --orb-error: var(--text-disabled); /* [Composant] Anneau désaturé en erreur. */
+  --elevation-0: none; /* Par défaut : aucune ombre, le liseré fait la séparation. */
+  --elevation-1: 0 1px 2px #00000066; /* Seule ombre autorisée : feuille du bas et barre du bas. */
+}
+:root {
+  --space-1: 4px; /* Écart icône–libellé dans une pilule. */
+  --space-2: 8px; /* Écart entre puces, entre lignes d'une carte. */
+  --space-3: 12px; /* Marge intérieure des étiquettes pilule et du bandeau d'état. */
+  --space-4: 16px; /* Marge d'écran et marge intérieure des cartes. */
+  --space-5: 20px; /* Marge intérieure des feuilles du bas. */
+  --space-6: 24px; /* Écart entre cartes de sections différentes. */
+  --space-8: 32px; /* Écart entre blocs d'un écran. */
+  --space-10: 40px; /* Espace au-dessus de la sphère. */
+  --space-12: 48px; /* Cible tactile minimale (hauteur des boutons). */
+  --space-16: 64px; /* Hauteur de la barre de navigation. */
+  --radius-s: 12px; /* Tuiles d'icône, champs, barres de graphique (12 dp). */
+  --radius-m: 20px; /* Cartes de conversation, cartes de mesure (20 dp). */
+  --radius-l: 28px; /* Feuilles du bas (coins supérieurs), grandes cartes (28 dp). */
+  --radius-pill: 999px; /* Boutons, étiquettes, badges, indicateur d'onglet. */
+  --size-touch: 48px; /* Cible tactile minimale. */
+  --size-icon-s: 16px; /* Icône dans une pilule ou le bandeau. */
+  --size-icon-m: 20px; /* Icône dans une tuile. */
+  --size-icon-l: 24px; /* Icône de navigation. */
+  --size-icon-tile: 40px; /* Tuile carrée arrondie (radius-s) qui porte une icône. */
+  --size-stroke: 1px; /* Épaisseur du liseré et du contour secondaire. */
+  --size-focus: 2px; /* Épaisseur de l'anneau de focus. */
+  --size-status-strip: 32px; /* Hauteur du bandeau d'état. */
+  --size-nav: 64px; /* Hauteur de la barre du bas (hors barre système). */
+  --size-orb: 128px; /* Diamètre de la sphère sur l'écran Assistant. */
+  --size-frame-w: 360px; /* Largeur de maquette (Tecno Spark 10). */
+  --size-frame-h: 806px; /* Hauteur de maquette. */
+  --opacity-hover: 0.08; /* Couche d'état survol/focus (M3). */
+  --opacity-pressed: 0.12; /* Couche d'état pressé (M3). */
+  --opacity-disabled: 0.38; /* Contenu désactivé (M3). */
+  --duration-fast: 100ms; /* Retour au toucher (couche d'état, éclat). Toujours < 100 ms après le toucher. */
+  --duration-base: 150ms; /* Changement d'état : puce, badge, interrupteur, texte qui apparaît. */
+  --duration-slow: 200ms; /* Feuille du bas, transition d'onglet. Aucune transition plus longue. */
+  --easing-standard: cubic-bezier(0.2, 0, 0, 1); /* Toute transition d'état (M3 standard). */
+  --easing-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1); /* Entrées : feuille qui monte, carte qui apparaît (M3 emphasized decelerate). */
+  --fps-idle: 60; /* Sphère au repos et pendant l'écoute : 60 images/s. */
+  --fps-generating: 30; /* Pendant la génération du modèle : 30 images/s maximum, animation simplifiée. */
+  --fps-test: 0; /* Mode test (mesures) et « réduire les animations » : sphère statique. */
+  --font-sans: "Outfit", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --text-display-l: 300 40px/44px var(--font-sans); /* Grand titre d'écran vide ou d'accueil (1 par écran). (M3 : displayLarge) */
+  --text-display-m: 300 32px/38px var(--font-sans); /* Titre d'écran Mesures / Modèles. (M3 : displayMedium) */
+  --text-headline: 400 24px/30px var(--font-sans); /* Titre de section, réponse courte mise en avant. (M3 : headlineSmall) */
+  --text-title-l: 500 20px/26px var(--font-sans); /* Titre de feuille du bas, de carte importante. (M3 : titleLarge) */
+  --text-title-m: 500 16px/22px var(--font-sans); /* Titre de carte, nom de modèle. (M3 : titleMedium) */
+  --text-title-s: 500 14px/20px var(--font-sans); /* Sous-titre de carte, ligne de réglage. (M3 : titleSmall) */
+  --text-body-l: 400 16px/24px var(--font-sans); /* Réponse de l'assistant, phrase transcrite. (M3 : bodyLarge) */
+  --text-body-m: 400 14px/20px var(--font-sans); /* Texte courant, descriptions. (M3 : bodyMedium) */
+  --text-body-s: 400 12px/16px var(--font-sans); /* Légendes, raisons du routeur. Minimum pour du texte courant. (M3 : bodySmall) */
+  --text-label-l: 500 14px/20px var(--font-sans); /* Boutons pilule. (M3 : labelLarge) */
+  --text-label-m: 500 12px/16px var(--font-sans); /* Étiquettes pilule, onglets de la barre du bas. (M3 : labelMedium) */
+  --text-label-s: 500 11px/14px var(--font-sans); /* Bandeau d'état uniquement (icône toujours présente). (M3 : labelSmall) */
+  --text-metric-l: 500 28px/32px var(--font-mono); /* Chiffre clé d'un résultat (p50, p95). (M3 : EaTokens.metricLarge) */
+  --text-metric-m: 500 16px/20px var(--font-mono); /* Mesure dans EaMetricsRow (1er mot, t/s, latence). (M3 : EaTokens.metricMedium) */
+  --text-metric-s: 400 12px/16px var(--font-mono); /* Mesure dans le badge de provenance, axes de graphique. (M3 : EaTokens.metricSmall) */
+}
+.display-l {
+  font-family: var(--font-sans);
+  font-size: 40px;
+  line-height: 44px;
+  font-weight: 300;
+  letter-spacing: -0.02em;
+}
+.display-m {
+  font-family: var(--font-sans);
+  font-size: 32px;
+  line-height: 38px;
+  font-weight: 300;
+  letter-spacing: -0.02em;
+}
+.headline {
+  font-family: var(--font-sans);
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+.title-l {
+  font-family: var(--font-sans);
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 500;
+  letter-spacing: 0em;
+}
+.title-m {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 500;
+  letter-spacing: 0em;
+}
+.title-s {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  letter-spacing: 0em;
+}
+.body-l {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 400;
+  letter-spacing: 0em;
+}
+.body-m {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 400;
+  letter-spacing: 0em;
+}
+.body-s {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+}
+.label-l {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+.label-m {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+.label-s {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+}
+.metric-l {
+  font-family: var(--font-mono);
+  font-size: 28px;
+  line-height: 32px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+.metric-m {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  line-height: 20px;
+  font-weight: 500;
+  letter-spacing: 0em;
+}
+.metric-s {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 400;
+  letter-spacing: 0em;
+}
+@font-face {
+  font-family: "Outfit";
+  src: url("fonts/Outfit-300.woff2") format("woff2");
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Outfit";
+  src: url("fonts/Outfit-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Outfit";
+  src: url("fonts/Outfit-500.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Outfit";
+  src: url("fonts/Outfit-600.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("fonts/JetBrainsMono-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("fonts/JetBrainsMono-500.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}

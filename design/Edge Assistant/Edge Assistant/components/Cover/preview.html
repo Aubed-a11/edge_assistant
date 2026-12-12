@@ -1,0 +1,71 @@
+<!-- @dsCard height=288 -->
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Edge Assistant</title>
+<style>
+  html, body { margin:0; height:100%; }
+  body { background:var(--bg-base); color:var(--text-primary); font-family:var(--font-sans); overflow:hidden; }
+  .cover { position:relative; width:960px; height:288px; overflow:hidden; }
+  .art { position:absolute; top:0; left:480px; width:480px; height:288px; }
+  .art svg { display:block; }
+  .violet { fill:var(--halo-violet); }
+  .magenta { fill:var(--provenance-local-accent); }
+  .cyan { fill:var(--provenance-cloud); }
+  .test { fill:var(--mode-test); }
+  .raised { fill:var(--surface-raised); }
+  .l { rx:var(--radius-l); }
+  .m { rx:var(--radius-m); }
+  .s { rx:var(--radius-s); }
+  .arc { fill:none; stroke-width:var(--space-2); stroke-linecap:round; }
+  .arc.ground { stroke:var(--bg-base); }
+  .arc.ink { stroke:var(--text-primary); stroke-width:var(--size-stroke); }
+  .dot { fill:var(--text-primary); }
+  .words { position:absolute; left:var(--space-8); bottom:var(--space-8); max-width:440px; }
+  .name { margin:0; font-size:80px; line-height:.95; font-weight:300; letter-spacing:-.02em; color:var(--text-primary); }
+  .tag { margin:var(--space-3) 0 0 2px; font-size:14px; line-height:20px; color:var(--text-secondary); }
+</style>
+</head>
+<body>
+<div class="cover">
+<div class="art" aria-hidden="true">
+<svg viewBox="0 0 480 288" width="480" height="288">
+<!--
+  blocks      halo-violet 160×328 slab (radius-l) bleeding top and bottom; provenance-cloud 128×144 (radius-m) bleeding bottom;
+              surface-raised 96×112 (radius-m) for relief; provenance-local-accent disc d=64; mode-test (green) 40×40 (radius-s), smallest
+  arrangement one tall slab with satellites, slab left, cloud and local to its right, the test green high and small
+  pattern     literal motif, the ring: the orb is the product's signature, so arcs cut in the ground through the slab
+              (space-2 stroke) and a 1 dp ink arc of 40 dots echoing the sound-reactive points
+  scales      gaps space-6 (24) and space-12 (48); radii radius-s 12, radius-m 20, radius-l 28; dots 3 = space-1 − 1
+-->
+  <rect class="violet l" x="72" y="-24" width="160" height="336"/>
+  <rect class="raised m" x="256" y="24" width="96" height="112"/>
+  <rect class="cyan m" x="256" y="160" width="128" height="152"/>
+  <circle class="magenta" cx="408" cy="80" r="32"/>
+  <rect class="test s" x="376" y="128" width="40" height="40"/>
+  <path class="arc ground" d="M152 40 A104 104 0 0 1 152 248"/>
+  <path class="arc ground" d="M152 72 A72 72 0 0 1 152 216"/>
+  <path class="arc ink" d="M120 268 A136 136 0 0 1 120 20"/>
+  <g id="dots"></g>
+</svg>
+</div>
+<div class="words">
+  <h1 class="name">Edge<br>Assistant</h1>
+  <p class="tag">Assistant IA sur le téléphone, le cloud en renfort.</p>
+</div>
+</div>
+<script>
+  const g = document.getElementById('dots');
+  for (let i = 0; i < 40; i++) {
+    const a = (200 + i * 4) * Math.PI / 180, r = 148;
+    const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    c.setAttribute('class', 'dot'); c.setAttribute('r', '1.5');
+    c.setAttribute('cx', (152 + Math.cos(a) * r).toFixed(1));
+    c.setAttribute('cy', (144 + Math.sin(a) * r).toFixed(1));
+    c.setAttribute('opacity', (0.3 + 0.7 * Math.sin(i / 39 * Math.PI)).toFixed(2));
+    g.appendChild(c);
+  }
+</script>
+</body>
+</html>
