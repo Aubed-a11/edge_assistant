@@ -1,0 +1,256 @@
+import 'package:domain/domain.dart';
+import 'package:domain/fakes.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_symbols_icons/symbols.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:ui/ui.dart';
+
+void main() {
+  ProviderScope buildScope({
+    required FakeLlmPort localLlm,
+    required FakeLlmPort cloudLlm,
+    required FakeDeviceStatePort deviceState,
+    required FakeConfigPort config,
+    FakeVisionPort? localVision,
+    FakeSpeechToTextPort? stt,
+    FakePhoneActionPort? phoneAction,
+    FakeOutboxPort? outbox,
+  }) {
+    final effectiveOutbox = outbox ?? FakeOutboxPort();
+    final metrics = FakeMetricsPort(outbox: effectiveOutbox);
+
+    return ProviderScope(
+      overrides: [
+        localLlmPortProvider.overrideWithValue(localLlm),
+        cloudLlmPortProvider.overrideWithValue(cloudLlm),
+        speechToTextPortProvider.overrideWithValue(
+          stt ?? FakeSpeechToTextPort(),
+        ),
+        intentClassifierPortProvider.overrideWithValue(
+          FakeIntentClassifierPort(),
+        ),
+        phoneActionPortProvider.overrideWithValue(
+          phoneAction ?? FakePhoneActionPort(),
+        ),
+        textToSpeechPortProvider.overrideWithValue(FakeTextToSpeechPort()),
+        visionPortProvider.overrideWithValue(localVision ?? FakeVisionPort()),
+        metricsPortProvider.overrideWithValue(metrics),
+        outboxPortProvider.overrideWithValue(effectiveOutbox),
+        remoteStorePortProvider.overrideWithValue(
+          FakeRemoteMeasurementStorePort(),
+        ),
+        deviceStatePortProvider.overrideWithValue(deviceState),
+        configPortProvider.overrideWithValue(config),
+        configUpdaterProvider.overrideWithValue((next) async {
+          config.config = next;
+        }),
+        demoDeviceStateUpdaterProvider.overrideWithValue((next) async {
+          deviceState.emit(next);
+        }),
+      ],
+      child: MaterialApp(
+        theme: eaTheme(),
+        locale: const Locale('fr'),
+        supportedLocales: EaLocalizations.supportedLocales,
+        localizationsDelegates: EaLocalizations.localizationsDelegates,
+        home: const EdgeAssistantShell(),
+      ),
+    );
+  }
+
+  group('Edge Assistant screens', () {
+    testWidgets(
+      'AssistantScreen handles local question, privacy guard, command & sheet',
+      (tester) async {
+        final localLlm = FakeLlmPort(
+          tokens: const ['L’edge ', 'computing ', 'est ', 'local.'],
+        );
+        final cloudLlm = FakeLlmPort(tokens: const ['Cloud']);
+        final deviceState = FakeDeviceStatePort();
+        final config = FakeConfigPort(
+          initialConfig: const Config(reduceMotion: true),
+        );
+        final phoneAction = FakePhoneActionPort();
+
+        await tester.pumpWidget(
+          buildScope(
+            localLlm: localLlm,
+            cloudLlm: cloudLlm,
+            deviceState: deviceState,
+            config: config,
+            phoneAction: phoneAction,
+          ),
+        );
+        await tester.pump();
+
+        // Direct allowlisted command without LLM invocation (US-A2).
+        await tester.enterText(find.byType(TextField), 'Ouvre WhatsApp');
+        await tester.tap(find.byIcon(Symbols.send_rounded));
+        await tester.pumpAndSettle();
+        expect(find.text('Exécuté'), findsOneWidget);
+        expect(localLlm.callCount, equals(0));
+        expect(phoneAction.executedCommands, hasLength(1));
+
+        // Sensitive prompt stays strictly local (US-A3).
+        await tester.enterText(
+          find.byType(TextField),
+          'Envoie un mail à alice@example.com',
+        );
+        await tester.tap(find.byIcon(Symbols.send_rounded));
+        await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(
+          find.text('Gardé en local'),
+          100,
+          scrollable: find.descendant(
+            of: find.byType(ListView),
+            matching: find.byType(Scrollable),
+          ),
+        );
+        expect(find.text('Gardé en local'), findsOneWidget);
+        expect(cloudLlm.callCount, equals(0));
+        expect(cloudLlm.bytesReceived, equals(0));
+
+        // Open « Pourquoi local ? » bottom sheet (US-A5).
+        await tester.scrollUntilVisible(
+          find.text('Pourquoi local ?'),
+          100,
+          scrollable: find.descendant(
+            of: find.byType(ListView),
+            matching: find.byType(Scrollable),
+          ),
+        );
+        await tester.tap(find.text('Pourquoi local ?').first);
+        await tester.pumpAndSettle();
+        expect(find.text('Trace du routeur'), findsOneWidget);
+        expect(find.text('Règle 1 · Confidentialité'), findsAtLeastNWidgets(1));
+        expect(find.text('0\u202Fo'), findsOneWidget);
+      },
+    );
+
+    testWidgets('AssistantScreen cancels streaming generation cleanly (US-A6)',
+        (tester) async {
+      final localLlm = FakeLlmPort(
+        tokens: const ['Un ', 'deux ', 'trois ', 'quatre.'],
+        tokenDelay: const Duration(milliseconds: 50),
+      );
+      final cloudLlm = FakeLlmPort();
+      final deviceState = FakeDeviceStatePort();
+      final config = FakeConfigPort(
+        initialConfig: const Config(reduceMotion: true),
+      );
+
+      await tester.pumpWidget(
+        buildScope(
+          localLlm: localLlm,
+          cloudLlm: cloudLlm,
+          deviceState: deviceState,
+          config: config,
+        ),
+      );
+      await tester.pump();
+
+      await tester.tap(find.text("C'est quoi l'edge ?"));
+      await tester.pump(const Duration(milliseconds: 60));
+
+      expect(find.text('Annuler'), findsOneWidget);
+      await tester.tap(find.text('Annuler'));
+      await tester.pump(const Duration(milliseconds: 60));
+      expect(find.text('Annuler'), findsNothing);
+    });
+
+    testWidgets('VisionScreen classifies locally and shows offline notice',
+        (tester) async {
+      final deviceState = FakeDeviceStatePort(
+        initialState: const DeviceState(
+          network: NetworkType.offline,
+          thermal: ThermalState.normal,
+          freeRamMb: 4096,
+        ),
+      );
+      await tester.pumpWidget(
+        buildScope(
+          localLlm: FakeLlmPort(),
+          cloudLlm: FakeLlmPort(),
+          deviceState: deviceState,
+          config: FakeConfigPort(
+            initialConfig: const Config(reduceMotion: true),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      await tester.tap(find.text('Vision'));
+      await tester.pump();
+
+      expect(
+        find.text('Hors ligne : classification exécutée sur le téléphone.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Classifier une photo'));
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.text('ordinateur portable'), findsOneWidget);
+      expect(find.text('92\u202F%'), findsOneWidget);
+    });
+
+    testWidgets('SettingsSheet toggles test mode, reduces motion & syncs',
+        (tester) async {
+      final outbox = FakeOutboxPort();
+      final m = Measurement(
+        id: UuidV7.generate(now: () => DateTime.utc(2026, 12, 12, 10)),
+        useCase: UseCaseType.askQuestion,
+        provenance: Provenance.local,
+        model: 'Qwen3.5-0.8B',
+        quantization: 'Q4_K_M',
+        threads: 4,
+        firstTokenMs: 100,
+        totalMs: 400,
+        generatedTokens: 10,
+        tokensPerSecond: 25,
+        network: NetworkType.wifi,
+        thermal: ThermalState.normal,
+        routingRule: RoutingRule.defaultLocal,
+      );
+      outbox.enqueue(m);
+
+      await tester.pumpWidget(
+        buildScope(
+          localLlm: FakeLlmPort(),
+          cloudLlm: FakeLlmPort(),
+          deviceState: FakeDeviceStatePort(),
+          config: FakeConfigPort(
+            initialConfig: const Config(reduceMotion: true),
+          ),
+          outbox: outbox,
+        ),
+      );
+      await tester.pump();
+
+      await tester.tap(find.byTooltip('Ouvrir les réglages').first);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 250));
+
+      expect(find.text('Réglages'), findsOneWidget);
+      expect(find.text("En attente d'envoi : 1"), findsOneWidget);
+
+      await tester.tap(find.text('Mode test (local + cloud)'));
+      await tester.pump();
+      expect(find.text('Test'), findsAtLeastNWidgets(1));
+
+      await tester.scrollUntilVisible(
+        find.text('Synchroniser'),
+        120,
+        scrollable: find.descendant(
+          of: find.byType(SettingsSheet),
+          matching: find.byType(Scrollable),
+        ),
+      );
+      await tester.tap(find.text('Synchroniser'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('1 mesure(s) synchronisée(s).'), findsOneWidget);
+    });
+  });
+}

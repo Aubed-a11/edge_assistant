@@ -247,6 +247,30 @@ dependencies:
         isTrue,
       );
     });
+
+    test('ignores cyclic generated files under **/generated/** in lakos',
+        () async {
+      _createValidWorkspace(tempDir);
+      _writeFile(
+        tempDir,
+        'packages/ui/lib/src/l10n/generated/a.dart',
+        "import 'b.dart';\n",
+      );
+      _writeFile(
+        tempDir,
+        'packages/ui/lib/src/l10n/generated/b.dart',
+        "import 'a.dart';\n",
+      );
+
+      final checker = DependencyChecker(
+        rootDir: tempDir.path,
+        checkGitHygiene: false,
+        lakosWorkingDirectory: repoRoot,
+      );
+      final result = await checker.check();
+
+      expect(result.isSuccess, isTrue, reason: result.violations.join('\n'));
+    });
   });
 }
 

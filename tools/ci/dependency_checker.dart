@@ -562,6 +562,8 @@ class DependencyChecker {
           'run',
           'lakos',
           '--no-cycles-allowed',
+          '-i',
+          '**/generated/**',
           pkg.dir,
         ],
         workingDirectory: workDir,

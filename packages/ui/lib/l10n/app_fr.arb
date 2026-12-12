@@ -1,0 +1,133 @@
+{
+  "@@locale": "fr",
+  "appTitle": "Edge Assistant",
+  "tabAssistant": "Assistant",
+  "tabVision": "Vision",
+  "settingsTitle": "Réglages",
+  "settingsOpenTooltip": "Ouvrir les réglages",
+  "provenanceLocal": "Local",
+  "provenanceCloud": "Cloud",
+  "provenanceFallback": "Repli local",
+  "privacyProtectedBadge": "Gardé en local",
+  "privacyProtectedDetails": "Données personnelles détectées — aucune donnée envoyée hors du téléphone",
+  "thermalNormal": "Normal",
+  "thermalWarm": "Tiède",
+  "thermalHot": "Chaud",
+  "networkWifi": "Wi-Fi",
+  "networkCellular": "4G",
+  "networkOffline": "Hors ligne",
+  "modeNormal": "Normal",
+  "modeTest": "Test",
+  "statusPendingSync": "{count} en attente",
+  "@statusPendingSync": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "statusModelLoading": "Modèle en chargement… L'interface reste utilisable.",
+  "statusModelReady": "Modèle local prêt",
+  "statusOfflineNotice": "Mode hors ligne actif : les requêtes restent en local.",
+  "orbIdle": "Appuyez pour parler",
+  "orbListening": "J'écoute…",
+  "orbGenerating": "Je réfléchis…",
+  "orbTestMode": "Mode test · sphère statique",
+  "orbError": "Erreur — appuyez pour réessayer",
+  "actionSpeak": "Parler",
+  "actionCancel": "Annuler",
+  "actionSend": "Envoyer",
+  "actionClose": "Fermer",
+  "actionWhyLocal": "Pourquoi local ?",
+  "actionClassifyPhoto": "Classifier une photo",
+  "actionSyncNow": "Synchroniser",
+  "actionExportCsv": "Exporter CSV",
+  "actionRunBenchmark": "Lancer une série test",
+  "assistantEmptyTitle": "Bonjour",
+  "assistantEmptySubtitle": "Posez une question ou dictez une commande du téléphone.",
+  "assistantInputHint": "Poser une question ou dicter une commande…",
+  "quickPromptEdge": "C'est quoi l'edge ?",
+  "quickPromptCommand": "Ouvre WhatsApp",
+  "quickPromptPrivacy": "Mon code pin est 1234",
+  "commandExecutedLabel": "Exécuté",
+  "commandUnsupportedLabel": "Non reconnue",
+  "whyLocalSheetTitle": "Trace du routeur",
+  "whyLocalDecisiveRule": "Règle décisive",
+  "whyLocalEvaluatedRules": "Règles évaluées",
+  "whyLocalBytesSent": "Octets envoyés au cloud",
+  "whyLocalRulePrivacy": "Règle 1 · Confidentialité",
+  "whyLocalRuleTestMode": "Règle 2 · Mode test",
+  "whyLocalRuleAvailability": "Règle 3 · Disponibilité",
+  "whyLocalRuleThermal": "Règle 4 · État thermique",
+  "whyLocalRuleComplexity": "Règle 5 · Complexité",
+  "whyLocalRuleDefault": "Règle 6 · Défaut local",
+  "metricFirstToken": "1er mot",
+  "metricThroughput": "Débit",
+  "metricTotalLatency": "Total",
+  "metricServerDuration": "Serveur",
+  "metricTpsUnit": "t/s",
+  "metricMsUnit": "ms",
+  "metricSUnit": "s",
+  "metricBytesUnit": "o",
+  "visionEmptyTitle": "Classification d'images",
+  "visionEmptySubtitle": "Analysez une image localement en moins de 200 ms ou via le cloud.",
+  "visionLoadingLabel": "Classification en cours…",
+  "visionConfidenceLabel": "Confiance",
+  "visionLatencyLabel": "Latence",
+  "visionModelLabel": "Modèle",
+  "visionOfflineNotice": "Hors ligne : classification exécutée sur le téléphone.",
+  "visionPreferCloudLabel": "Préférer le cloud (comparaison)",
+  "settingsModeSection": "Mode de fonctionnement",
+  "settingsTestModeSwitch": "Mode test (local + cloud)",
+  "settingsTestModeSubtitle": "Fige la sphère et compare local et cloud sur un jeu fixe.",
+  "settingsEngineSection": "Paramètres moteur",
+  "settingsThreadsLabel": "Threads CPU : {count}",
+  "@settingsThreadsLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsReduceMotionSwitch": "Réduire les animations",
+  "settingsReduceMotionSubtitle": "Désactive les transitions et rend la sphère statique.",
+  "settingsSyncSection": "Mesures et synchronisation",
+  "settingsPendingCountLabel": "En attente d'envoi : {count}",
+  "@settingsPendingCountLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsLastSyncLabel": "Dernier envoi : {time}",
+  "@settingsLastSyncLabel": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsLastSyncNever": "Jamais",
+  "settingsDemoEnvSection": "Simulation appareil (faux adaptateurs)",
+  "settingsNetworkLabel": "Réseau",
+  "settingsThermalLabel": "Thermique",
+  "settingsThermalHotTitle": "Téléphone chaud",
+  "settingsWarmBanner": "Téléphone tiède : déport cloud privilégié si disponible.",
+  "settingsCsvCopied": "Export CSV prêt ({lines} lignes).",
+  "@settingsCsvCopied": {
+    "placeholders": {
+      "lines": {
+        "type": "int"
+      }
+    }
+  },
+  "benchmarkDone": "Série terminée : {count} mesures enregistrées.",
+  "@benchmarkDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
+}
