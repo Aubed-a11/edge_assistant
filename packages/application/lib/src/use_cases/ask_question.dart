@@ -1,6 +1,7 @@
 /// Use case for asking a general question with routing, streaming & privacy.
 library;
 
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:application/src/routing/request_router.dart';
@@ -158,22 +159,30 @@ class AskQuestion {
       int? serverDurationMs;
       Failure? streamFailure;
 
-      await for (final chunk in port.generate(prompt, params, effectiveToken)) {
-        switch (chunk) {
-          case Success<Token>(:final value):
-            if (value.text.isNotEmpty && firstTokenMs == null) {
-              firstTokenMs = sw.elapsedMilliseconds;
-            }
-            if (value.serverDurationMs != null) {
-              serverDurationMs = value.serverDurationMs;
-            }
-            generatedTokens++;
-            buffer.write(value.text);
-            yield AskQuestionToken(provenance: target, token: value);
-          case Err<Token>(:final failure):
-            streamFailure = failure;
+      final chunkIterator = StreamIterator<Result<Token>>(
+        port.generate(prompt, params, effectiveToken),
+      );
+      try {
+        while (await chunkIterator.moveNext()) {
+          final chunk = chunkIterator.current;
+          switch (chunk) {
+            case Success<Token>(:final value):
+              if (value.text.isNotEmpty && firstTokenMs == null) {
+                firstTokenMs = sw.elapsedMilliseconds;
+              }
+              if (value.serverDurationMs != null) {
+                serverDurationMs = value.serverDurationMs;
+              }
+              generatedTokens++;
+              buffer.write(value.text);
+              yield AskQuestionToken(provenance: target, token: value);
+            case Err<Token>(:final failure):
+              streamFailure = failure;
+          }
+          if (streamFailure != null) break;
         }
-        if (streamFailure != null) break;
+      } finally {
+        unawaited(chunkIterator.cancel());
       }
       sw.stop();
 

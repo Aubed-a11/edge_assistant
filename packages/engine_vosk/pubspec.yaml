@@ -12,7 +12,15 @@ dependencies:
   domain: ^0.1.0
   flutter:
     sdk: flutter
+  path_provider: ^2.1.6
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: com.edgeassistant.engine_vosk
+        pluginClass: EngineVoskPlugin

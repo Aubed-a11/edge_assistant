@@ -1,6 +1,8 @@
 /// End-to-end voice interaction pipeline (STT -> intent -> command or LLM/TTS).
 library;
 
+import 'dart:async';
+
 import 'package:application/src/pipeline/sentence_splitter.dart';
 import 'package:application/src/routing/routing_strategy.dart';
 import 'package:application/src/use_cases/ask_question.dart';
@@ -121,28 +123,36 @@ class VoicePipeline {
     var finalText = '';
     Failure? sttFailure;
 
-    await for (final item in _speechToText.listen()) {
-      if (effectiveToken.isCancelled) {
-        await _speechToText.stop();
-        yield const VoicePipelineCancelled();
-        return;
-      }
+    final sttIterator = StreamIterator<Result<Transcript>>(
+      _speechToText.listen(),
+    );
+    try {
+      while (await sttIterator.moveNext()) {
+        final item = sttIterator.current;
+        if (effectiveToken.isCancelled) {
+          await _speechToText.stop();
+          yield const VoicePipelineCancelled();
+          return;
+        }
 
-      switch (item) {
-        case Success<Transcript>(:final value):
-          yield VoiceTranscriptUpdated(value);
-          finalText = value.text;
-          if (value.isFinal) {
-            await _speechToText.stop();
-          }
-        case Err<Transcript>(:final failure):
-          sttFailure = failure;
-      }
+        switch (item) {
+          case Success<Transcript>(:final value):
+            yield VoiceTranscriptUpdated(value);
+            finalText = value.text;
+            if (value.isFinal) {
+              await _speechToText.stop();
+            }
+          case Err<Transcript>(:final failure):
+            sttFailure = failure;
+        }
 
-      if (sttFailure != null ||
-          (finalText.isNotEmpty && _isTranscriptFinal(item))) {
-        break;
+        if (sttFailure != null ||
+            (finalText.isNotEmpty && _isTranscriptFinal(item))) {
+          break;
+        }
       }
+    } finally {
+      unawaited(sttIterator.cancel());
     }
 
     if (sttFailure != null) {

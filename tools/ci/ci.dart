@@ -6,12 +6,20 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 
 const double _minimumCoreCoveragePercent = 90;
+const double _minimumAdapterCoveragePercent = 70;
 
-/// Executes static analysis, tests, core coverage gate, and dep checks.
+/// Executes static analysis, tests, core & adapter coverage gates, and dep
+/// checks.
 Future<void> main() async {
   final rootDir = Directory.current.path;
 
-  for (final pkg in const ['domain', 'application']) {
+  for (final pkg in const [
+    'domain',
+    'application',
+    'engine_llamacpp',
+    'engine_vosk',
+    'adapters',
+  ]) {
     final covDir = Directory(p.join(rootDir, 'packages', pkg, 'coverage'));
     if (covDir.existsSync()) {
       covDir.deleteSync(recursive: true);
@@ -92,15 +100,15 @@ Future<void> main() async {
       arguments: ['test', 'tools/ci/dependency_checker_test.dart'],
     ),
     const _CiStep(
-      label: 'flutter test (engine_llamacpp)',
+      label: 'flutter test (engine_llamacpp, with coverage)',
       executable: 'flutter',
-      arguments: ['test'],
+      arguments: ['test', '--coverage'],
       workingDirectoryOffset: 'packages/engine_llamacpp',
     ),
     const _CiStep(
-      label: 'flutter test (engine_vosk)',
+      label: 'flutter test (engine_vosk, with coverage)',
       executable: 'flutter',
-      arguments: ['test'],
+      arguments: ['test', '--coverage'],
       workingDirectoryOffset: 'packages/engine_vosk',
     ),
     const _CiStep(
@@ -110,9 +118,9 @@ Future<void> main() async {
       workingDirectoryOffset: 'packages/engine_tflite',
     ),
     const _CiStep(
-      label: 'flutter test (adapters)',
+      label: 'flutter test (adapters, with coverage)',
       executable: 'flutter',
-      arguments: ['test'],
+      arguments: ['test', '--coverage'],
       workingDirectoryOffset: 'packages/adapters',
     ),
     const _CiStep(
@@ -163,7 +171,38 @@ Future<void> main() async {
     return;
   }
 
+  if (!_verifyAdapterCoverage(rootDir)) {
+    exitCode = 1;
+    return;
+  }
+
   stdout.writeln('ALL CI CHECKS PASSED.');
+}
+
+bool _verifyAdapterCoverage(String rootDir) {
+  stdout.writeln('==> engine & adapter line coverage gate (>= 70.0%)');
+  const packages = ['engine_llamacpp', 'engine_vosk', 'adapters'];
+  var allPassed = true;
+
+  for (final pkg in packages) {
+    final totals = _readLcovTotals(
+      p.join(rootDir, 'packages', pkg, 'coverage', 'lcov.info'),
+    );
+    final padded = pkg.padRight(16);
+    stdout.writeln('  $padded: ${totals.summary}');
+    if (totals.found == 0 || totals.percent < _minimumAdapterCoveragePercent) {
+      allPassed = false;
+    }
+  }
+
+  if (!allPassed) {
+    stderr.writeln(
+      'FAILED: engine & adapter coverage must be >= '
+      '${_minimumAdapterCoveragePercent.toStringAsFixed(1)}% '
+      'for engine_llamacpp, engine_vosk, and adapters.',
+    );
+  }
+  return allPassed;
 }
 
 bool _verifyCoreCoverage(String rootDir) {

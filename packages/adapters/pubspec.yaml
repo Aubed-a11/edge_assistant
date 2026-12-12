@@ -9,9 +9,11 @@ environment:
 resolution: workspace
 
 dependencies:
+  android_intent_plus: ^6.1.0
   domain: ^0.1.0
   flutter:
     sdk: flutter
+  flutter_tts: ^4.2.5
 
 dev_dependencies:
   flutter_test:
