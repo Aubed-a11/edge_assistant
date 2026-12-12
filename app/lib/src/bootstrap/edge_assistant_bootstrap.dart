@@ -8,7 +8,11 @@ import 'dart:io';
 import 'package:adapters/adapters.dart';
 import 'package:domain/domain.dart';
 import 'package:domain/fakes.dart';
+import 'package:edge_assistant/src/decorators/cached_llm_port.dart';
+import 'package:edge_assistant/src/decorators/metered_llm_port.dart';
+import 'package:edge_assistant/src/decorators/metered_vision_port.dart';
 import 'package:edge_assistant/src/scheduling/fifo_model_queue.dart';
+import 'package:edge_assistant/src/sync/background_sync_scheduler.dart';
 import 'package:engine_llamacpp/engine_llamacpp.dart';
 import 'package:engine_vosk/engine_vosk.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -102,17 +106,16 @@ ProviderScope buildFakeEdgeAssistantScope() {
   );
 }
 
-/// Builds the I3 production [ProviderScope] wired to real local engines:
-/// llama.cpp (`fllama_cpp`), Vosk STT, rule-based intent classifier, Android
-/// Intents, native TTS, and Android hardware/device telemetry.
+/// Builds the I4 production [ProviderScope] wired to real local engines,
+/// Drift SQLite WAL storage/outbox, `Metered`/`Cached` decorators, WorkManager
+/// background sync, and Supabase remote ingestion.
 ///
-/// Heavy models ([LlmPort] & [VisionPort]) share a [FifoModelQueue] so only one
-/// heavy inference runs at a time on mobile SoCs.
-///
-/// Storage/outbox (`drift`, I4) and Cloud proxy (I5) remain decoupled behind
-/// ports until increments I4 and I5.
+/// Decorator order (section 3.5):
+/// `Metered` -> `Cached` -> `Queue` -> `Engine`.
+/// Cloud LLM proxy + `CircuitBreaker` + `Fallback` arrive in increment I5.
 Future<ProviderScope> buildLocalEnginesEdgeAssistantScope({
   LlmPort? localLlmOverride,
+  LlmPort? cloudLlmOverride,
   SpeechToTextPort? speechToTextOverride,
   IntentClassifierPort? intentClassifierOverride,
   PhoneActionPort? phoneActionOverride,
@@ -122,7 +125,14 @@ Future<ProviderScope> buildLocalEnginesEdgeAssistantScope({
   DeviceStatePort? deviceStateOverride,
   ConfigPort? configOverride,
   ConfigUpdater? configUpdaterOverride,
+  EdgeAssistantDatabase? databaseOverride,
+  CachePort? cacheOverride,
+  MetricsPort? metricsOverride,
+  OutboxPort? outboxOverride,
+  RemoteMeasurementStorePort? remoteStoreOverride,
+  BackgroundSyncScheduler? syncSchedulerOverride,
   FifoModelQueue? modelQueue,
+  bool enableBackgroundSync = false,
   bool preloadInBackground = true,
 }) async {
   final queue = modelQueue ?? FifoModelQueue();
@@ -138,6 +148,32 @@ Future<ProviderScope> buildLocalEnginesEdgeAssistantScope({
   final localConfigAdapter = LocalConfigAdapter(initialConfig: initialConfig);
   final effectiveConfig = configOverride ?? localConfigAdapter;
 
+  final db = databaseOverride ?? EdgeAssistantDatabase.forTesting();
+  final cache = cacheOverride ?? DriftCacheAdapter(db);
+  final metrics = metricsOverride ?? DriftMetricsAdapter(db);
+  final outbox = outboxOverride ?? DriftOutboxAdapter(db);
+  final runStore = DriftBenchmarkRunStore(db);
+
+  final supabaseCfg = SupabaseRuntimeConfig.fromEnvironment();
+  final remoteStore =
+      remoteStoreOverride ??
+      (supabaseCfg.isConfigured
+          ? SupabaseMeasurementStoreAdapter(
+              gateway: FlutterSupabaseTableGateway.forConfig(supabaseCfg),
+            )
+          : const UnconfiguredRemoteMeasurementStore());
+
+  final syncScheduler =
+      syncSchedulerOverride ??
+      (enableBackgroundSync
+          ? BackgroundSyncScheduler(runStore: runStore)
+          : null);
+  if (enableBackgroundSync && syncScheduler != null) {
+    await syncScheduler.initialize();
+  }
+
+  var benchmarkActive = false;
+
   final rawLlm =
       localLlmOverride ??
       LlamaCppLlmAdapter(
@@ -152,6 +188,18 @@ Future<ProviderScope> buildLocalEnginesEdgeAssistantScope({
         },
       );
   final queuedLlm = QueuedLlmPort(delegate: rawLlm, queue: queue);
+  final cachedLlm = CachedLlmPort(
+    delegate: queuedLlm,
+    cachePort: cache,
+    configPort: effectiveConfig,
+  );
+  final meteredLlm = MeteredLlmPort(
+    delegate: cachedLlm,
+    metricsPort: metrics,
+    deviceStatePort: deviceState,
+    configPort: effectiveConfig,
+    shouldSkipRecord: () => benchmarkActive,
+  );
 
   final stt = speechToTextOverride ?? VoskSpeechToTextAdapter();
   final intentClassifier =
@@ -163,15 +211,19 @@ Future<ProviderScope> buildLocalEnginesEdgeAssistantScope({
   // l'adaptateur TFLite realisé dans `packages/engine_tflite`.
   final rawVision = visionPortOverride ?? FakeVisionPort(loaded: false);
   final queuedVision = QueuedVisionPort(delegate: rawVision, queue: queue);
-
-  // Storage & outbox ports stay in memory until I4 (drift + Supabase).
-  final outbox = FakeOutboxPort();
-  final metrics = FakeMetricsPort(outbox: outbox);
-  final remoteStore = FakeRemoteMeasurementStorePort();
+  // ClassifyImage already records ImageLabel provenance (cloud/fallback) and
+  // routingRule; skip duplicate recording cleanly.
+  final meteredVision = MeteredVisionPort(
+    delegate: queuedVision,
+    metricsPort: metrics,
+    deviceStatePort: deviceState,
+    configPort: effectiveConfig,
+    shouldSkipRecord: () => true,
+  );
 
   if (preloadInBackground) {
-    unawaited(queuedLlm.preload());
-    unawaited(queuedVision.preload());
+    unawaited(meteredLlm.preload());
+    unawaited(meteredVision.preload());
     if (stt is VoskSpeechToTextAdapter) {
       unawaited(stt.preload());
     }
@@ -179,20 +231,46 @@ Future<ProviderScope> buildLocalEnginesEdgeAssistantScope({
 
   return ProviderScope(
     overrides: [
-      localLlmPortProvider.overrideWithValue(queuedLlm),
-      // Cloud LLM adapter arrives in increment I5.
-      cloudLlmPortProvider.overrideWithValue(null),
+      localLlmPortProvider.overrideWithValue(meteredLlm),
+      // Cloud LLM adapter arrives in increment I5 (override allowed in tests).
+      cloudLlmPortProvider.overrideWithValue(cloudLlmOverride),
       speechToTextPortProvider.overrideWithValue(stt),
       intentClassifierPortProvider.overrideWithValue(intentClassifier),
       phoneActionPortProvider.overrideWithValue(phoneAction),
       textToSpeechPortProvider.overrideWithValue(tts),
-      visionPortProvider.overrideWithValue(queuedVision),
+      visionPortProvider.overrideWithValue(meteredVision),
       cloudVisionPortProvider.overrideWithValue(cloudVisionOverride),
       metricsPortProvider.overrideWithValue(metrics),
       outboxPortProvider.overrideWithValue(outbox),
       remoteStorePortProvider.overrideWithValue(remoteStore),
       deviceStatePortProvider.overrideWithValue(deviceState),
       configPortProvider.overrideWithValue(effectiveConfig),
+      metricsRecordedByPortDecoratorProvider.overrideWithValue(true),
+      initialLastSyncAtProvider.overrideWithValue(runStore.readLastSyncAt),
+      lastSyncRecorderProvider.overrideWithValue(runStore.writeLastSyncAt),
+      benchmarkLifecycleHookProvider.overrideWithValue(
+        BenchmarkLifecycleHook(
+          onStarted: () async {
+            benchmarkActive = true;
+            if (syncScheduler != null) {
+              await syncScheduler.pauseForBenchmark();
+            } else {
+              await runStore.setBenchmarkRunning(running: true);
+            }
+          },
+          onFinished: (run) async {
+            benchmarkActive = false;
+            if (run != null) {
+              await runStore.saveRun(run);
+            }
+            if (syncScheduler != null) {
+              await syncScheduler.resumeAfterBenchmark();
+            } else {
+              await runStore.setBenchmarkRunning(running: false);
+            }
+          },
+        ),
+      ),
       configUpdaterProvider.overrideWithValue(
         configUpdaterOverride ??
             (configOverride == null

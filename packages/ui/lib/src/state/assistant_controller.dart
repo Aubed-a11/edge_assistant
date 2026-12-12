@@ -388,32 +388,46 @@ class AssistantController extends Notifier<AssistantState> {
       clearBanner: true,
     );
 
-    final result = await ref.read(runBenchmarkProvider).execute(
-          cancelToken: token,
-        );
-    if (!ref.mounted) return null;
+    final hook = ref.read(benchmarkLifecycleHookProvider);
+    BenchmarkRun? completedRun;
+    if (hook != null) {
+      await hook.onStarted();
+    }
 
-    _activeToken = null;
-    switch (result) {
-      case Success<BenchmarkReport>(:final value):
-        await ref.read(pendingOutboxCountProvider.notifier).refresh();
-        if (!ref.mounted) return null;
-        final msg =
-            'Série terminée : ${value.measurements.length} mesures '
-            'enregistrées.';
-        state = state.copyWith(
-          isBenchmarkRunning: false,
-          phase: _idlePhaseForConfig(),
-          statusBanner: msg,
-        );
-        return msg;
-      case Err<BenchmarkReport>(:final failure):
-        _appendError(failure);
-        state = state.copyWith(
-          isBenchmarkRunning: false,
-          phase: _idlePhaseForConfig(),
-        );
-        return null;
+    try {
+      final result = await ref.read(runBenchmarkProvider).execute(
+            cancelToken: token,
+          );
+      if (!ref.mounted) return null;
+
+      _activeToken = null;
+      switch (result) {
+        case Success<BenchmarkReport>(:final value):
+          completedRun = value.run;
+          await ref.read(pendingOutboxCountProvider.notifier).refresh();
+          if (!ref.mounted) return null;
+          final msg =
+              'Série terminée : ${value.measurements.length} mesures '
+              'enregistrées.';
+          state = state.copyWith(
+            isBenchmarkRunning: false,
+            phase: _idlePhaseForConfig(),
+            statusBanner: msg,
+          );
+          return msg;
+        case Err<BenchmarkReport>(:final failure):
+          _appendError(failure);
+          state = state.copyWith(
+            isBenchmarkRunning: false,
+            phase: _idlePhaseForConfig(),
+          );
+          return null;
+      }
+    } finally {
+      _activeToken = null;
+      if (hook != null) {
+        await hook.onFinished(completedRun);
+      }
     }
   }
 
@@ -590,29 +604,31 @@ class AssistantController extends Notifier<AssistantState> {
   }
 
   Future<void> _recordAnswerMeasurement(Answer answer) async {
-    final config = ref.read(configControllerProvider);
-    final deviceState = ref.read(deviceStateControllerProvider);
-    final isCloud = answer.provenance == Provenance.cloud;
+    if (!ref.read(metricsRecordedByPortDecoratorProvider)) {
+      final config = ref.read(configControllerProvider);
+      final deviceState = ref.read(deviceStateControllerProvider);
+      final isCloud = answer.provenance == Provenance.cloud;
 
-    final measurement = Measurement(
-      id: answer.id,
-      useCase: UseCaseType.askQuestion,
-      provenance: answer.provenance,
-      model: isCloud ? config.cloudModelName : config.localModelName,
-      quantization:
-          isCloud ? config.cloudQuantization : config.localQuantization,
-      threads: config.llmThreads,
-      firstTokenMs: answer.firstTokenMs,
-      totalMs: answer.totalMs,
-      generatedTokens: answer.generatedTokens,
-      tokensPerSecond: answer.tokensPerSecond,
-      serverDurationMs: answer.serverDurationMs,
-      network: deviceState.network,
-      thermal: deviceState.thermal,
-      routingRule: answer.routeDecision.decisiveRule,
-      bytesSentToCloud: answer.bytesSentToCloud,
-    );
-    await ref.read(metricsPortProvider).record(measurement);
+      final measurement = Measurement(
+        id: answer.id,
+        useCase: UseCaseType.askQuestion,
+        provenance: answer.provenance,
+        model: isCloud ? config.cloudModelName : config.localModelName,
+        quantization:
+            isCloud ? config.cloudQuantization : config.localQuantization,
+        threads: config.llmThreads,
+        firstTokenMs: answer.firstTokenMs,
+        totalMs: answer.totalMs,
+        generatedTokens: answer.generatedTokens,
+        tokensPerSecond: answer.tokensPerSecond,
+        serverDurationMs: answer.serverDurationMs,
+        network: deviceState.network,
+        thermal: deviceState.thermal,
+        routingRule: answer.routeDecision.decisiveRule,
+        bytesSentToCloud: answer.bytesSentToCloud,
+      );
+      await ref.read(metricsPortProvider).record(measurement);
+    }
     await ref.read(pendingOutboxCountProvider.notifier).refresh();
   }
 }

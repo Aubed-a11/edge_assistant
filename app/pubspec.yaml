@@ -21,7 +21,11 @@ dependencies:
     sdk: flutter
   flutter_riverpod: ^3.5.0
   material_ui: ^1.13.0
+  path: ^1.9.1
+  path_provider: ^2.1.6
+  supabase_flutter: ^2.18.4
   ui: ^0.1.0
+  workmanager: ^0.10.10
 
 dev_dependencies:
   flutter_test:

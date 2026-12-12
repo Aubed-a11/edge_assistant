@@ -109,4 +109,42 @@ void main() {
       forcedFailure: const StorageFailure(message: 'config unreadable'),
     ),
   );
+
+  runCachePortContractTests(
+    group: group,
+    test: test,
+    createPort: () async => FakeCachePort(),
+    createFailingPort: () async => FakeCachePort(
+      forcedFailure: const StorageFailure(message: 'cache unavailable'),
+    ),
+  );
+
+  runMetricsAndOutboxContractTests(
+    group: group,
+    test: test,
+    createBundle: () async {
+      final outbox = FakeOutboxPort();
+      final metrics = FakeMetricsPort(outbox: outbox);
+      return (metrics: metrics, outbox: outbox);
+    },
+    createFailingBundle: () async => (
+      metrics: FakeMetricsPort(
+        forcedFailure: const StorageFailure(message: 'metrics write failed'),
+      ),
+      outbox: FakeOutboxPort(
+        forcedFailure: const StorageFailure(message: 'outbox failed'),
+      ),
+    ),
+  );
+
+  runRemoteMeasurementStoreContractTests(
+    group: group,
+    test: test,
+    createStore: () async => FakeRemoteMeasurementStorePort(),
+    countStored: (store) async =>
+        (store as FakeRemoteMeasurementStorePort).storedById.length,
+    createFailingStore: () async => FakeRemoteMeasurementStorePort(
+      forcedFailure: const NetworkFailure(message: 'remote unreachable'),
+    ),
+  );
 }

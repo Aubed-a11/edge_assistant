@@ -1,0 +1,16 @@
+# Configuration locale Supabase CLI (sans aucun secret)
+project_id = "edge_assistant"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public"]
+max_rows = 1000
+
+[db]
+port = 54322
+major_version = 15
+
+[studio]
+enabled = true
+port = 54323

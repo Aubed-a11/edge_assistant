@@ -93,5 +93,45 @@ void main() {
       expect(cancelledReport.run.status, equals(BenchmarkRunStatus.cancelled));
       expect(cancelledReport.run.completedQuestions, equals(0));
     });
+
+    test('excludes MetricsPort I/O latency from measured totalMs', () async {
+      final slowMetrics = _SlowMetricsPort(
+        delay: const Duration(milliseconds: 250),
+      );
+      final useCase = RunBenchmark(
+        localLlm: FakeLlmPort(tokens: const ['Rapide.']),
+        privacyPolicy: const PrivacyPolicy(),
+        configPort: FakeConfigPort(
+          initialConfig: const Config(mode: AppMode.test),
+        ),
+        deviceStatePort: FakeDeviceStatePort(),
+        metricsPort: slowMetrics,
+      );
+
+      final result = await useCase.execute(
+        questions: const ["C'est quoi l'edge ?"],
+      );
+      expect(result.isSuccess, isTrue);
+      final m = result.valueOrNull!.measurements.single;
+      expect(slowMetrics.recorded, hasLength(1));
+      expect(m.totalMs, lessThan(100));
+    });
   });
+}
+
+class _SlowMetricsPort implements MetricsPort {
+  new({required this.delay});
+
+  final Duration delay;
+  final List<Measurement> recorded = [];
+
+  @override
+  Future<Result<void>> record(Measurement measurement) async {
+    await Future<void>.delayed(delay);
+    recorded.add(measurement);
+    return const Success(null);
+  }
+
+  @override
+  Future<Result<String>> exportCsv() async => const Success('');
 }

@@ -65,9 +65,13 @@ class SyncMeasurements {
   static DateTime _defaultNow() => DateTime.now().toUtc();
 
   /// Synchronizes one batch if connectivity and benchmark constraints permit.
+  ///
+  /// When `ignoreBackoff` is `true` (explicit user trigger), entries still
+  /// within their exponential backoff window are included in the batch.
   Future<Result<SyncResult>> execute({
     bool isBenchmarkRunning = false,
     bool allowCellular = false,
+    bool ignoreBackoff = false,
   }) async {
     if (isBenchmarkRunning) {
       return const Success(
@@ -115,9 +119,12 @@ class SyncMeasurements {
     final config = (configResult as Success<Config>).value;
 
     final currentTime = _now().toUtc();
+    final batchCutoff = ignoreBackoff
+        ? currentTime.add(const Duration(seconds: maxDelaySeconds + 60))
+        : currentTime;
     final batchResult = await _outboxPort.pendingBatch(
       limit: config.syncBatchSize,
-      now: currentTime,
+      now: batchCutoff,
     );
     if (batchResult case Err<List<OutboxEntry>>(:final failure)) {
       return Err(failure);

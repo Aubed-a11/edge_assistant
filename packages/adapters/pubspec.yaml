@@ -11,9 +11,14 @@ resolution: workspace
 dependencies:
   android_intent_plus: ^6.1.0
   domain: ^0.1.0
+  drift: ^2.36.0
   flutter:
     sdk: flutter
   flutter_tts: ^4.2.5
+  path: ^1.9.1
+  path_provider: ^2.1.6
+  sqlite3: ^3.8.0
+  supabase_flutter: ^2.18.4
 
 dev_dependencies:
   flutter_test:

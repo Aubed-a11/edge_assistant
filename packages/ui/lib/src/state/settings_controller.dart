@@ -95,6 +95,7 @@ class SettingsController extends Notifier<SettingsState> {
         ref.read(assistantControllerProvider).isBenchmarkRunning;
     final res = await ref.read(syncMeasurementsProvider).execute(
           isBenchmarkRunning: isRunningBenchmark,
+          ignoreBackoff: true,
         );
     if (!ref.mounted) return;
 
@@ -103,11 +104,22 @@ class SettingsController extends Notifier<SettingsState> {
         await ref.read(pendingOutboxCountProvider.notifier).refresh();
         if (!ref.mounted) return;
         if (value.syncedCount > 0) {
-          ref.read(lastSyncAtProvider.notifier).recordSync(DateTime.now());
+          final now = DateTime.now().toUtc();
+          ref.read(lastSyncAtProvider.notifier).recordSync(now);
+          final recorder = ref.read(lastSyncRecorderProvider);
+          if (recorder != null) {
+            await recorder(now);
+          }
+          if (!ref.mounted) return;
         }
-        final msg = value.skippedReason != null
-            ? 'Synchronisation reportée (${value.skippedReason}).'
-            : '${value.syncedCount} mesure(s) synchronisée(s).';
+        final String msg;
+        if (value.skippedReason != null) {
+          msg = 'Synchronisation reportée (${value.skippedReason}).';
+        } else if (value.failedCount > 0) {
+          msg = 'Échec réseau (${value.failedCount} en attente de reprise).';
+        } else {
+          msg = '${value.syncedCount} mesure(s) synchronisée(s).';
+        }
         state = state.copyWith(isSyncing: false, feedbackMessage: msg);
       case Err<SyncResult>(:final failure):
         state = state.copyWith(

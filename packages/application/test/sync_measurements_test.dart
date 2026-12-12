@@ -176,5 +176,42 @@ void main() {
       outbox.forcedFailure = const StorageFailure(message: 'outbox err');
       expect((await sync.execute()).isFailure, isTrue);
     });
+
+    test(
+      'manual ignoreBackoff retries entries still within exponential backoff',
+      () async {
+      final now = DateTime.utc(2026, 12, 12, 10);
+      final m = makeMeasurement(now);
+      final outbox = FakeOutboxPort(initial: [m]);
+      final remote = FakeRemoteMeasurementStorePort(
+        forcedFailure: const NetworkFailure(message: 'transient drop'),
+      );
+      final sync = SyncMeasurements(
+        outboxPort: outbox,
+        remoteStore: remote,
+        deviceStatePort: FakeDeviceStatePort(),
+        configPort: FakeConfigPort(),
+        now: () => now,
+        random: Random(0),
+      );
+
+      final firstFail = (await sync.execute()).valueOrNull!;
+      expect(firstFail.failedCount, equals(1));
+      expect((await outbox.pendingCount()).valueOrNull, equals(1));
+
+      remote.forcedFailure = null;
+
+      // Background sync respects the 30s..36s backoff window at `now`.
+      final autoRetry = (await sync.execute()).valueOrNull!;
+      expect(autoRetry.syncedCount, equals(0));
+      expect((await outbox.pendingCount()).valueOrNull, equals(1));
+
+      // Explicit manual sync (`ignoreBackoff: true`) flushes immediately.
+      final manualRetry =
+          (await sync.execute(ignoreBackoff: true)).valueOrNull!;
+      expect(manualRetry.syncedCount, equals(1));
+      expect((await outbox.pendingCount()).valueOrNull, equals(0));
+      expect(remote.storedById, hasLength(1));
+    });
   });
 }

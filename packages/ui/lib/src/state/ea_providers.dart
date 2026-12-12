@@ -17,6 +17,21 @@ typedef ConfigUpdater = Future<void> Function(Config nextConfig);
 /// Optional demo hook updating [DeviceState] in fake-adapter builds.
 typedef DemoDeviceStateUpdater = Future<void> Function(DeviceState nextState);
 
+/// Lifecycle callbacks invoked around a [BenchmarkRun] series (US-A7 / T3).
+class BenchmarkLifecycleHook {
+  /// Creates a [BenchmarkLifecycleHook].
+  const new({
+    required this.onStarted,
+    required this.onFinished,
+  });
+
+  /// Invoked immediately before a benchmark series begins.
+  final Future<void> Function() onStarted;
+
+  /// Invoked after the benchmark series finishes, cancels, or errors.
+  final Future<void> Function(BenchmarkRun? run) onFinished;
+}
+
 /// Provider for the on-device LLM port.
 final Provider<LlmPort> localLlmPortProvider = Provider<LlmPort>(
   (ref) => throw UnimplementedError('localLlmPortProvider must be overridden'),
@@ -107,6 +122,24 @@ final Provider<ConfigUpdater?> configUpdaterProvider =
 /// Optional callback allowing demo/test simulation of [DeviceState].
 final Provider<DemoDeviceStateUpdater?> demoDeviceStateUpdaterProvider =
     Provider<DemoDeviceStateUpdater?>((ref) => null);
+
+/// Whether measurements for interactive LLM answers are recorded directly by
+/// the `Metered` port decorator (section 3.5) rather than the UI controller.
+final Provider<bool> metricsRecordedByPortDecoratorProvider = Provider<bool>(
+  (ref) => false,
+);
+
+/// Optional lifecycle hook suspending/resuming background sync during runs.
+final Provider<BenchmarkLifecycleHook?> benchmarkLifecycleHookProvider =
+    Provider<BenchmarkLifecycleHook?>((ref) => null);
+
+/// Optional reader returning the persisted last sync timestamp from SQLite.
+final Provider<Future<DateTime?> Function()?> initialLastSyncAtProvider =
+    Provider<Future<DateTime?> Function()?>((ref) => null);
+
+/// Optional writer persisting the latest successful sync timestamp to SQLite.
+final Provider<Future<void> Function(DateTime)?> lastSyncRecorderProvider =
+    Provider<Future<void> Function(DateTime)?>((ref) => null);
 
 /// Pure privacy policy rule provider.
 final Provider<PrivacyPolicy> privacyPolicyProvider = Provider<PrivacyPolicy>(
@@ -309,7 +342,19 @@ final NotifierProvider<PendingOutboxNotifier, int> pendingOutboxCountProvider =
 /// Notifier tracking the latest successful measurement sync timestamp.
 class LastSyncNotifier extends Notifier<DateTime?> {
   @override
-  DateTime? build() => null;
+  DateTime? build() {
+    final loader = ref.watch(initialLastSyncAtProvider);
+    if (loader != null) {
+      unawaited(_loadPersisted(loader));
+    }
+    return null;
+  }
+
+  Future<void> _loadPersisted(Future<DateTime?> Function() loader) async {
+    final persisted = await loader();
+    if (!ref.mounted || persisted == null || state != null) return;
+    state = persisted.toUtc();
+  }
 
   /// Records [timestamp] (UTC) as the latest successful sync instant.
   void recordSync(DateTime timestamp) {
