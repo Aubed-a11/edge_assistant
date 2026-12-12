@@ -57,18 +57,23 @@ class MeteredLlmPort implements LlmPort {
     final cfgRes = await _configPort.current();
     final config = cfgRes.valueOrNull ?? const Config();
 
-    final isCloud = provenance == Provenance.cloud;
-    final bytesSentToCloud = isCloud
+    final attemptedCloud =
+        provenance == Provenance.cloud &&
+        !prompt.containsSensitiveData &&
+        deviceState.hasNetwork &&
+        !deviceState.isCloudCircuitOpen;
+    final bytesSentToCloud = attemptedCloud
         ? utf8.encode(prompt.systemPrompt).length +
               utf8.encode(prompt.userMessage).length
         : 0;
     final routingRule = _inferRoutingRule(
       prompt: prompt,
       deviceState: deviceState,
-      isCloud: isCloud,
+      isCloud: provenance == Provenance.cloud,
     );
 
     final sw = Stopwatch()..start();
+    var effectiveProvenance = provenance;
     int? firstTokenMs;
     var generatedTokens = 0;
     int? serverDurationMs;
@@ -82,10 +87,18 @@ class MeteredLlmPort implements LlmPort {
         final chunk = iterator.current;
         switch (chunk) {
           case Success<Token>(:final value):
+            if (value.provenance == Provenance.fallback &&
+                effectiveProvenance != Provenance.fallback) {
+              effectiveProvenance = Provenance.fallback;
+              generatedTokens = 0;
+              firstTokenMs = null;
+              serverDurationMs = null;
+            }
             if (value.text.isNotEmpty && firstTokenMs == null) {
               firstTokenMs = sw.elapsedMilliseconds;
             }
-            if (value.serverDurationMs != null) {
+            if (value.serverDurationMs != null &&
+                effectiveProvenance != Provenance.fallback) {
               serverDurationMs = value.serverDurationMs;
             }
             generatedTokens++;
@@ -114,12 +127,15 @@ class MeteredLlmPort implements LlmPort {
               ? generatedTokens * 1000 / genMs
               : (totalMs > 0 ? generatedTokens * 1000 / totalMs : 0.0));
 
+    final isFallback = effectiveProvenance == Provenance.fallback;
+    final isCloudEffective = effectiveProvenance == Provenance.cloud;
+
     final measurement = Measurement(
       id: _idGenerator(),
       useCase: UseCaseType.askQuestion,
-      provenance: provenance,
-      model: isCloud ? config.cloudModelName : config.localModelName,
-      quantization: isCloud
+      provenance: effectiveProvenance,
+      model: isCloudEffective ? config.cloudModelName : config.localModelName,
+      quantization: isCloudEffective
           ? config.cloudQuantization
           : config.localQuantization,
       threads: params.threads,
@@ -127,10 +143,10 @@ class MeteredLlmPort implements LlmPort {
       totalMs: totalMs,
       generatedTokens: generatedTokens,
       tokensPerSecond: tps,
-      serverDurationMs: serverDurationMs,
+      serverDurationMs: isFallback ? null : serverDurationMs,
       network: deviceState.network,
       thermal: deviceState.thermal,
-      routingRule: routingRule,
+      routingRule: isFallback ? RoutingRule.availability : routingRule,
       bytesSentToCloud: bytesSentToCloud,
     );
 

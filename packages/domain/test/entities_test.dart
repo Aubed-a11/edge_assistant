@@ -178,13 +178,21 @@ void main() {
       expect(params.toString(), contains('enableThinking: false'));
 
       final tokText = 'bonjou${String.fromCharCode(114)}';
-      final token = Token(text: tokText, index: 0, isFinal: true);
+      const provFallback = Provenance.fallback;
+      final token = Token(
+        text: tokText,
+        index: 0,
+        isFinal: true,
+        provenance: provFallback,
+      );
       final token2 = Token(
         text: 'bonjou${String.fromCharCode(114)}',
         index: 0,
         isFinal: true,
+        provenance: Provenance.fallback,
       );
       expect(token, equals(token2));
+      expect(token.provenance, equals(Provenance.fallback));
       expect(token.hashCode, equals(token2.hashCode));
       expect(token.toString(), contains('bonjour'));
 

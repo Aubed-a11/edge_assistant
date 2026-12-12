@@ -18,11 +18,15 @@ class CachedLlmPort implements LlmPort {
     required this._delegate,
     required this._cachePort,
     required this._configPort,
+    this.provenance = Provenance.local,
   });
 
   final LlmPort _delegate;
   final CachePort _cachePort;
   final ConfigPort _configPort;
+
+  /// Cache namespace distinguishing local vs cloud model outputs.
+  final Provenance provenance;
 
   @override
   bool get isLoaded => _delegate.isLoaded;
@@ -56,7 +60,16 @@ class CachedLlmPort implements LlmPort {
       final cachedRes = await _cachePort.read(cacheKey);
       if (cachedRes case Success<String?>(:final value)) {
         if (value != null && value.isNotEmpty) {
-          yield Success(Token(text: value, index: 0, isFinal: true));
+          yield Success(
+            Token(
+              text: value,
+              index: 0,
+              isFinal: true,
+              provenance: provenance == Provenance.cloud
+                  ? Provenance.cloud
+                  : null,
+            ),
+          );
           return;
         }
       }
@@ -64,6 +77,7 @@ class CachedLlmPort implements LlmPort {
 
     final buffer = StringBuffer();
     var hadFailure = false;
+    var sawFallback = false;
     final iterator = StreamIterator<Result<Token>>(
       _delegate.generate(prompt, params, cancelToken),
     );
@@ -72,6 +86,10 @@ class CachedLlmPort implements LlmPort {
         final chunk = iterator.current;
         switch (chunk) {
           case Success<Token>(:final value):
+            if (value.provenance == Provenance.fallback && !sawFallback) {
+              sawFallback = true;
+              buffer.clear();
+            }
             buffer.write(value.text);
             yield chunk;
           case Err<Token>():
@@ -87,6 +105,7 @@ class CachedLlmPort implements LlmPort {
     final text = buffer.toString();
     if (cacheKey != null &&
         !hadFailure &&
+        !sawFallback &&
         !cancelToken.isCancelled &&
         text.trim().isNotEmpty) {
       await _cachePort.write(cacheKey, text);
@@ -98,15 +117,21 @@ class CachedLlmPort implements LlmPort {
     required Prompt prompt,
     required GenerationParams params,
   }) {
+    final model = provenance == Provenance.cloud
+        ? config.cloudModelName
+        : config.localModelName;
+    final quant = provenance == Provenance.cloud
+        ? config.cloudQuantization
+        : config.localQuantization;
     final payload =
-        '${config.localModelName}|${config.localQuantization}|'
+        '${provenance.name}|$model|$quant|'
         '${params.maxTokens}|${params.contextSize}|'
         '${params.temperature.toStringAsFixed(2)}|'
         '${prompt.systemPrompt}\u0000${prompt.userMessage}';
     final bytes = utf8.encode(payload);
     final h1 = _fnv1a32(bytes, 0x811c9dc5);
     final h2 = _fnv1a32(bytes.reversed, 0x050c5d1f);
-    return 'llm_${bytes.length}_${h1.toRadixString(16)}_'
+    return 'llm_${provenance.name}_${bytes.length}_${h1.toRadixString(16)}_'
         '${h2.toRadixString(16)}';
   }
 

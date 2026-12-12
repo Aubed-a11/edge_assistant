@@ -154,6 +154,7 @@ class AskQuestion {
 
       final buffer = StringBuffer();
       final sw = Stopwatch()..start();
+      var effectiveProvenance = target;
       int? firstTokenMs;
       var generatedTokens = 0;
       int? serverDurationMs;
@@ -167,15 +168,29 @@ class AskQuestion {
           final chunk = chunkIterator.current;
           switch (chunk) {
             case Success<Token>(:final value):
+              if (value.provenance != null &&
+                  value.provenance != effectiveProvenance) {
+                if (value.provenance == Provenance.fallback) {
+                  buffer.clear();
+                  generatedTokens = 0;
+                  serverDurationMs = null;
+                  firstTokenMs = null;
+                }
+                effectiveProvenance = value.provenance!;
+              }
               if (value.text.isNotEmpty && firstTokenMs == null) {
                 firstTokenMs = sw.elapsedMilliseconds;
               }
-              if (value.serverDurationMs != null) {
+              if (value.serverDurationMs != null &&
+                  effectiveProvenance != Provenance.fallback) {
                 serverDurationMs = value.serverDurationMs;
               }
               generatedTokens++;
               buffer.write(value.text);
-              yield AskQuestionToken(provenance: target, token: value);
+              yield AskQuestionToken(
+                provenance: effectiveProvenance,
+                token: value,
+              );
             case Err<Token>(:final failure):
               streamFailure = failure;
           }
@@ -189,7 +204,7 @@ class AskQuestion {
       if (streamFailure != null) {
         yield AskQuestionFailed(
           failure: streamFailure,
-          provenance: target,
+          provenance: effectiveProvenance,
         );
         if (streamFailure is CancelledFailure) return;
         continue;
@@ -208,13 +223,16 @@ class AskQuestion {
         Answer(
           id: _idGenerator(),
           text: buffer.toString(),
-          provenance: target,
+          provenance: effectiveProvenance,
           routeDecision: decision,
           firstTokenMs: firstMs,
           totalMs: totalMs,
           generatedTokens: generatedTokens,
           tokensPerSecond: tps,
-          serverDurationMs: serverDurationMs,
+          serverDurationMs:
+              effectiveProvenance == Provenance.fallback
+                  ? null
+                  : serverDurationMs,
           bytesSentToCloud: bytesSent,
         ),
       );

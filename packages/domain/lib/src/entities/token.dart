@@ -1,6 +1,7 @@
 /// Streamed LLM token chunk entity.
 library;
 
+import 'package:domain/src/entities/provenance.dart';
 import 'package:meta/meta.dart';
 
 /// Incremental token or chunk emitted by `LlmPort.generate`.
@@ -13,6 +14,7 @@ class Token {
     this.isFinal = false,
     this.elapsedMs = 0,
     this.serverDurationMs,
+    this.provenance,
   });
 
   /// Incremental text delta produced at this step.
@@ -30,6 +32,9 @@ class Token {
   /// Optional server compute duration reported by the cloud proxy.
   final int? serverDurationMs;
 
+  /// Optional effective execution provenance (set e.g. on local fallback).
+  final Provenance? provenance;
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -38,11 +43,18 @@ class Token {
           other.index == index &&
           other.isFinal == isFinal &&
           other.elapsedMs == elapsedMs &&
-          other.serverDurationMs == serverDurationMs);
+          other.serverDurationMs == serverDurationMs &&
+          other.provenance == provenance);
 
   @override
-  int get hashCode =>
-      Object.hash(text, index, isFinal, elapsedMs, serverDurationMs);
+  int get hashCode => Object.hash(
+        text,
+        index,
+        isFinal,
+        elapsedMs,
+        serverDurationMs,
+        provenance,
+      );
 
   @override
   String toString() =>

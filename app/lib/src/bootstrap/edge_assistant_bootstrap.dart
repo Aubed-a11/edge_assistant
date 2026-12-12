@@ -9,6 +9,9 @@ import 'package:adapters/adapters.dart';
 import 'package:domain/domain.dart';
 import 'package:domain/fakes.dart';
 import 'package:edge_assistant/src/decorators/cached_llm_port.dart';
+import 'package:edge_assistant/src/decorators/circuit_aware_device_state_port.dart';
+import 'package:edge_assistant/src/decorators/circuit_breaker_llm_port.dart';
+import 'package:edge_assistant/src/decorators/fallback_llm_port.dart';
 import 'package:edge_assistant/src/decorators/metered_llm_port.dart';
 import 'package:edge_assistant/src/decorators/metered_vision_port.dart';
 import 'package:edge_assistant/src/scheduling/fifo_model_queue.dart';
@@ -106,16 +109,15 @@ ProviderScope buildFakeEdgeAssistantScope() {
   );
 }
 
-/// Builds the I4 production [ProviderScope] wired to real local engines,
-/// Drift SQLite WAL storage/outbox, `Metered`/`Cached` decorators, WorkManager
-/// background sync, and Supabase remote ingestion.
-///
-/// Decorator order (section 3.5):
-/// `Metered` -> `Cached` -> `Queue` -> `Engine`.
-/// Cloud LLM proxy + `CircuitBreaker` + `Fallback` arrive in increment I5.
+/// Builds the production [ProviderScope] wired to local engines, Drift WAL,
+/// `Metered -> Cached -> Fallback -> CircuitBreaker -> Cloud` decorators,
+/// WorkManager sync, Supabase measurement ingestion, and `llm-proxy`.
 Future<ProviderScope> buildLocalEnginesEdgeAssistantScope({
   LlmPort? localLlmOverride,
   LlmPort? cloudLlmOverride,
+  CloudLlmConfig? cloudConfigOverride,
+  CloudHttpTransport? cloudTransportOverride,
+  CircuitBreakerLlmPort? circuitBreakerOverride,
   SpeechToTextPort? speechToTextOverride,
   IntentClassifierPort? intentClassifierOverride,
   PhoneActionPort? phoneActionOverride,
@@ -136,9 +138,9 @@ Future<ProviderScope> buildLocalEnginesEdgeAssistantScope({
   bool preloadInBackground = true,
 }) async {
   final queue = modelQueue ?? FifoModelQueue();
-  final deviceState = deviceStateOverride ?? AndroidDeviceStateAdapter();
+  final baseDeviceState = deviceStateOverride ?? AndroidDeviceStateAdapter();
 
-  final stateRes = await deviceState.current();
+  final stateRes = await baseDeviceState.current();
   final freeRamMb = stateRes.valueOrNull?.freeRamMb ?? 4096;
   final initialConfig = HardwareProfileSelector.select(
     freeRamMb: freeRamMb,
@@ -188,6 +190,38 @@ Future<ProviderScope> buildLocalEnginesEdgeAssistantScope({
         },
       );
   final queuedLlm = QueuedLlmPort(delegate: rawLlm, queue: queue);
+
+  final effectiveCloudConfig =
+      cloudConfigOverride ??
+      (supabaseCfg.isConfigured
+          ? CloudLlmConfig.fromSupabase(
+              supabaseUrl: supabaseCfg.url,
+              anonKey: supabaseCfg.anonKey,
+              functionSlug: supabaseCfg.llmProxyFunction,
+            )
+          : null);
+
+  final rawCloud =
+      cloudLlmOverride ??
+      (effectiveCloudConfig != null && effectiveCloudConfig.isValid
+          ? CloudLlmAdapter(
+              config: effectiveCloudConfig,
+              transport: cloudTransportOverride,
+            )
+          : null);
+
+  final circuitBreaker =
+      circuitBreakerOverride ??
+      (rawCloud == null ? null : CircuitBreakerLlmPort(delegate: rawCloud));
+
+  final effectiveDeviceState = circuitBreaker == null
+      ? baseDeviceState
+      : CircuitAwareDeviceStatePort(
+          delegate: baseDeviceState,
+          isCircuitOpen: () => circuitBreaker.isOpen,
+          circuitOpenChanges: circuitBreaker.openChanges,
+        );
+
   final cachedLlm = CachedLlmPort(
     delegate: queuedLlm,
     cachePort: cache,
@@ -196,10 +230,29 @@ Future<ProviderScope> buildLocalEnginesEdgeAssistantScope({
   final meteredLlm = MeteredLlmPort(
     delegate: cachedLlm,
     metricsPort: metrics,
-    deviceStatePort: deviceState,
+    deviceStatePort: effectiveDeviceState,
     configPort: effectiveConfig,
     shouldSkipRecord: () => benchmarkActive,
   );
+
+  final LlmPort? meteredCloud = circuitBreaker == null
+      ? null
+      : MeteredLlmPort(
+          delegate: CachedLlmPort(
+            delegate: FallbackLlmPort(
+              primary: circuitBreaker,
+              fallback: queuedLlm,
+            ),
+            cachePort: cache,
+            configPort: effectiveConfig,
+            provenance: Provenance.cloud,
+          ),
+          metricsPort: metrics,
+          deviceStatePort: effectiveDeviceState,
+          configPort: effectiveConfig,
+          provenance: Provenance.cloud,
+          shouldSkipRecord: () => benchmarkActive,
+        );
 
   final stt = speechToTextOverride ?? VoskSpeechToTextAdapter();
   final intentClassifier =
@@ -216,13 +269,16 @@ Future<ProviderScope> buildLocalEnginesEdgeAssistantScope({
   final meteredVision = MeteredVisionPort(
     delegate: queuedVision,
     metricsPort: metrics,
-    deviceStatePort: deviceState,
+    deviceStatePort: effectiveDeviceState,
     configPort: effectiveConfig,
     shouldSkipRecord: () => true,
   );
 
   if (preloadInBackground) {
     unawaited(meteredLlm.preload());
+    if (meteredCloud != null) {
+      unawaited(meteredCloud.preload());
+    }
     unawaited(meteredVision.preload());
     if (stt is VoskSpeechToTextAdapter) {
       unawaited(stt.preload());
@@ -232,8 +288,7 @@ Future<ProviderScope> buildLocalEnginesEdgeAssistantScope({
   return ProviderScope(
     overrides: [
       localLlmPortProvider.overrideWithValue(meteredLlm),
-      // Cloud LLM adapter arrives in increment I5 (override allowed in tests).
-      cloudLlmPortProvider.overrideWithValue(cloudLlmOverride),
+      cloudLlmPortProvider.overrideWithValue(meteredCloud),
       speechToTextPortProvider.overrideWithValue(stt),
       intentClassifierPortProvider.overrideWithValue(intentClassifier),
       phoneActionPortProvider.overrideWithValue(phoneAction),
@@ -243,7 +298,7 @@ Future<ProviderScope> buildLocalEnginesEdgeAssistantScope({
       metricsPortProvider.overrideWithValue(metrics),
       outboxPortProvider.overrideWithValue(outbox),
       remoteStorePortProvider.overrideWithValue(remoteStore),
-      deviceStatePortProvider.overrideWithValue(deviceState),
+      deviceStatePortProvider.overrideWithValue(effectiveDeviceState),
       configPortProvider.overrideWithValue(effectiveConfig),
       metricsRecordedByPortDecoratorProvider.overrideWithValue(true),
       initialLastSyncAtProvider.overrideWithValue(runStore.readLastSyncAt),

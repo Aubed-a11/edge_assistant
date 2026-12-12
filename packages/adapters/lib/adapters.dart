@@ -3,6 +3,7 @@ library;
 
 import 'package:domain/domain.dart';
 
+export 'package:adapters/src/cloud/cloud_llm_adapter.dart';
 export 'package:adapters/src/config/local_config_adapter.dart';
 export 'package:adapters/src/device_state/android_device_state_adapter.dart';
 export 'package:adapters/src/intent_classifier/rule_based_intent_classifier_adapter.dart';

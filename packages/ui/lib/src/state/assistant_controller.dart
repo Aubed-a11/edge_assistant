@@ -524,6 +524,29 @@ class AssistantController extends Notifier<AssistantState> {
     final existing = streamingIds[provenance];
     if (existing != null) return existing;
 
+    if (provenance == Provenance.fallback &&
+        streamingIds.containsKey(Provenance.cloud)) {
+      final cloudEntryId = streamingIds.remove(Provenance.cloud)!;
+      streamingIds[Provenance.fallback] = cloudEntryId;
+      final updated = [
+        for (final entry in state.entries)
+          if (entry.id == cloudEntryId)
+            entry.copyWith(
+              text: '',
+              provenance: Provenance.fallback,
+              routeDecision: routeDecision ?? entry.routeDecision,
+              isStreaming: true,
+            )
+          else
+            entry,
+      ];
+      state = state.copyWith(
+        entries: updated,
+        activeProvenance: Provenance.fallback,
+      );
+      return cloudEntryId;
+    }
+
     final id = _nextId();
     streamingIds[provenance] = id;
     state = state.copyWith(

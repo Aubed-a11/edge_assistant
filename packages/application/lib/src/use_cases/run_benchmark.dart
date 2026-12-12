@@ -170,6 +170,8 @@ class RunBenchmark {
           provenance: Provenance.cloud,
           model: config.cloudModelName,
           quantization: config.cloudQuantization,
+          fallbackModel: config.localModelName,
+          fallbackQuantization: config.localQuantization,
           threads: config.llmThreads,
           deviceState: deviceState,
           routingRule: RoutingRule.testMode,
@@ -225,8 +227,11 @@ class RunBenchmark {
     required RoutingRule routingRule,
     required UuidV7 benchmarkRunId,
     required int bytesSentToCloud,
+    String? fallbackModel,
+    String? fallbackQuantization,
   }) async {
     final sw = Stopwatch()..start();
+    var effectiveProvenance = provenance;
     int? firstTokenMs;
     var generatedTokens = 0;
     int? serverDurationMs;
@@ -235,10 +240,18 @@ class RunBenchmark {
     await for (final chunk in port.generate(prompt, params, cancelToken)) {
       switch (chunk) {
         case Success<Token>(:final value):
+          if (value.provenance == Provenance.fallback &&
+              effectiveProvenance != Provenance.fallback) {
+            effectiveProvenance = Provenance.fallback;
+            generatedTokens = 0;
+            serverDurationMs = null;
+            firstTokenMs = null;
+          }
           if (value.text.isNotEmpty && firstTokenMs == null) {
             firstTokenMs = sw.elapsedMilliseconds;
           }
-          if (value.serverDurationMs != null) {
+          if (value.serverDurationMs != null &&
+              effectiveProvenance != Provenance.fallback) {
             serverDurationMs = value.serverDurationMs;
           }
           generatedTokens++;
@@ -262,19 +275,21 @@ class RunBenchmark {
             ? generatedTokens * 1000 / genMs
             : (totalMs > 0 ? generatedTokens * 1000 / totalMs : 0.0));
 
+    final isFallback = effectiveProvenance == Provenance.fallback;
     return Success(
       Measurement(
         id: _idGenerator(),
         useCase: UseCaseType.benchmark,
-        provenance: provenance,
-        model: model,
-        quantization: quantization,
+        provenance: effectiveProvenance,
+        model: isFallback ? (fallbackModel ?? model) : model,
+        quantization:
+            isFallback ? (fallbackQuantization ?? quantization) : quantization,
         threads: threads,
         firstTokenMs: firstMs,
         totalMs: totalMs,
         generatedTokens: generatedTokens,
         tokensPerSecond: tps,
-        serverDurationMs: serverDurationMs,
+        serverDurationMs: isFallback ? null : serverDurationMs,
         network: deviceState.network,
         thermal: deviceState.thermal,
         routingRule: routingRule,

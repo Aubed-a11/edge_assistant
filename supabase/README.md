@@ -1,10 +1,9 @@
-# Supabase — Mesures & Séries de test (Incrément I4)
+# Supabase — Mesures, Séries de test & Proxy Cloud (Incréments I4–I5)
 
-Ce dossier contient les migrations SQL et la configuration Supabase pour
-l'enregistrement idempotent des mesures (`measurements`) et des séries de
-benchmark (`benchmark_runs`).
+Ce dossier contient les migrations SQL (I4) et l'Edge Function proxy LLM cloud
+`llm-proxy` (I5).
 
-## Modèle de sécurité (RLS)
+## 1. Modèle de sécurité (RLS Mesures — I4)
 
 - `public.measurements` (`id uuid primary key`, `payload jsonb not null`,
   `received_at timestamptz not null default now()`).
@@ -20,14 +19,26 @@ benchmark (`benchmark_runs`).
   lit en **lecture seule** via la clé `service_role` stockée uniquement dans
   `.streamlit/secrets.toml` (ignoré par Git).
 
-## Application de la migration
+## 2. Edge Function proxy `llm-proxy` (I5)
+
+- Code source : [`functions/llm-proxy/`](functions/llm-proxy/index.ts).
+- Les clés du fournisseur cloud (`CLOUD_LLM_API_KEY`, `CLOUD_LLM_BASE_URL`) sont
+  conservées exclusivement dans les **secrets Supabase** (jamais dans l'APK) :
+
+```powershell
+supabase secrets set --env-file supabase/functions/llm-proxy/.env
+supabase functions deploy llm-proxy
+```
+
+- Garanties serveur de `llm-proxy` :
+  - limitation de débit par fenêtre glissante (`LLM_PROXY_RATE_LIMIT_PER_MIN`, défaut `30/min`),
+  - rejet immédiat HTTP `400` si `enable_thinking === true` ou `contains_sensitive_data === true`,
+  - injection `chat_template_kwargs: { enable_thinking: false }` vers le serveur amont,
+  - mesure et retour systématique de `server_duration_ms` pour isoler le temps serveur du réseau.
+
+## 3. Application de la migration & tests du proxy
 
 ```powershell
 supabase db push
+node --test supabase/functions/llm-proxy/handler.test.ts
 ```
-
-## Vérification manuelle d'idempotence SQL
-
-Exécuter deux fois le même `INSERT ... ON CONFLICT (id) DO NOTHING` avec le
-même UUIDv7 : une seule ligne doit exister dans `public.measurements`, et une
-requête `SELECT` ou `UPDATE` exécutée sous le rôle `anon` doit échouer.

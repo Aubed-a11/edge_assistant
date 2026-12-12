@@ -177,5 +177,74 @@ void main() {
         isA<CancelledFailure>(),
       );
     });
+
+    test(
+      'propagates Provenance.fallback and clears partial cloud text cleanly',
+      () async {
+      final fallbackCloud = FakeLlmPort(
+        tokens: const ['Nuage ', 'partiel ', 'Repli ', 'local.'],
+      );
+      final customStream = _FallbackInjectingLlmPort();
+      final configPort = FakeConfigPort();
+      final deviceState = FakeDeviceStatePort(
+        initialState: const DeviceState(
+          network: NetworkType.wifi,
+          thermal: ThermalState.warm,
+          freeRamMb: 4096,
+        ),
+      );
+      final router = RequestRouter(
+        privacyPolicy: const PrivacyPolicy(),
+        configPort: configPort,
+        deviceStatePort: deviceState,
+      );
+      final useCase = AskQuestion(
+        localLlm: fallbackCloud,
+        cloudLlm: customStream,
+        router: router,
+        configPort: configPort,
+      );
+
+      final events =
+          await useCase.execute(makeUtterance('Explique HTTP/3')).toList();
+      final completed = events.whereType<AskQuestionCompleted>().single.answer;
+      expect(completed.provenance, equals(Provenance.fallback));
+      expect(completed.text, equals('Réponse locale.'));
+      expect(completed.serverDurationMs, isNull);
+    });
   });
+}
+
+class _FallbackInjectingLlmPort implements LlmPort {
+  @override
+  bool get isLoaded => true;
+
+  @override
+  Future<Result<void>> preload() async => const Success(null);
+
+  @override
+  Stream<Result<Token>> generate(
+    Prompt prompt,
+    GenerationParams params,
+    CancelToken cancelToken,
+  ) async* {
+    yield const Success(
+      Token(text: 'Début cloud ', index: 0, serverDurationMs: 25),
+    );
+    yield const Success(
+      Token(
+        text: 'Réponse ',
+        index: 0,
+        provenance: Provenance.fallback,
+      ),
+    );
+    yield const Success(
+      Token(
+        text: 'locale.',
+        index: 1,
+        isFinal: true,
+        provenance: Provenance.fallback,
+      ),
+    );
+  }
 }
