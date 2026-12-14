@@ -17,19 +17,23 @@ class EdgeAssistantShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final activeTab = ref.watch(activeTabProvider);
+    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
 
     return Scaffold(
       body: IndexedStack(
         index: activeTab.index,
-        children: const [
-          AssistantScreen(),
-          VisionScreen(),
+        children: [
+          AssistantScreen(isKeyboardOpenOverride: keyboardOpen),
+          const VisionScreen(),
         ],
       ),
-      bottomNavigationBar: EaBottomNav(
-        activeTab: activeTab,
-        onSelectTab: (tab) => ref.read(activeTabProvider.notifier).select(tab),
-      ),
+      bottomNavigationBar: keyboardOpen
+          ? null
+          : EaBottomNav(
+              activeTab: activeTab,
+              onSelectTab: (tab) =>
+                  ref.read(activeTabProvider.notifier).select(tab),
+            ),
     );
   }
 }

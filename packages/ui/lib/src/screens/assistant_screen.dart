@@ -25,7 +25,14 @@ import 'package:ui/src/theme/ea_theme.dart';
 /// Main assistant tab displaying conversation cards, voice orb, and controls.
 class AssistantScreen extends ConsumerStatefulWidget {
   /// Creates an [AssistantScreen].
-  const new({super.key});
+  const new({
+    this.isKeyboardOpenOverride,
+    super.key,
+  });
+
+  /// Optional soft-keyboard flag forwarded by `EdgeAssistantShell` before
+  /// `Scaffold` consumes `viewInsets.bottom`.
+  final bool? isKeyboardOpenOverride;
 
   @override
   ConsumerState<AssistantScreen> createState() => _AssistantScreenState();
@@ -89,212 +96,417 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     return EaHaloBackground(
       child: SafeArea(
         bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: EaSpace.s4),
-          child: Column(
-            children: [
-              const SizedBox(height: EaSpace.s3),
-              EaStatusStrip(
-                deviceState: deviceState,
-                mode: config.mode,
-                pendingSyncCount: pendingSync,
-                onOpenSettings: () => unawaited(showSettingsSheet(context)),
-              ),
-              if (!state.isModelLoaded) ...[
-                const SizedBox(height: EaSpace.s2),
-                EaGlassCard(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: EaSpace.s3,
-                    vertical: EaSpace.s2,
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: EaStatusBadge(
-                          kind: state.modelLoadError != null &&
-                                  !state.isPreloadingModel
-                              ? EaStatusKind.error
-                              : EaStatusKind.warning,
-                          label: state.modelLoadError != null &&
-                                  !state.isPreloadingModel
-                              ? state.modelLoadError!
-                              : l10n.statusModelLoading,
-                        ),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final viewInsetsBottom = MediaQuery.viewInsetsOf(context).bottom;
+            final isKeyboardOpen =
+                (widget.isKeyboardOpenOverride ?? false) ||
+                    viewInsetsBottom > 0;
+            final isNarrow =
+                constraints.maxWidth < EaSize.compactWidthBreakpoint;
+            final isWide = constraints.maxWidth >= EaSize.wideBreakpointWidth;
+            final isShort =
+                constraints.maxHeight < EaSize.compactHeightBreakpoint;
+            final isDenseHeight =
+                constraints.maxHeight < EaSize.wideBreakpointWidth;
+            final isLandscapeSplit = isShort &&
+                !isKeyboardOpen &&
+                constraints.maxWidth >= EaSize.landscapeBreakpointWidth;
+            final horizontalPadding =
+                isNarrow ? EaSpace.s3 : (isWide ? EaSpace.s6 : EaSpace.s4);
+            final verticalGap = isShort ? EaSpace.s2 : EaSpace.s3;
+            final compactHeader = isShort || isKeyboardOpen;
+            final compactNotices = isShort || isKeyboardOpen;
+
+            final notices = _buildNotices(
+              context: context,
+              l10n: l10n,
+              colors: colors,
+              textTheme: textTheme,
+              state: state,
+              controller: controller,
+              deviceState: deviceState,
+            );
+
+            final inlineHeaderNotices = compactNotices && notices.isNotEmpty;
+            final Widget feed;
+            if (state.entries.isEmpty) {
+              feed = _EmptyAssistantView(
+                onQuickPrompt: controller.submitText,
+                compact: compactHeader,
+                hideIllustration: isKeyboardOpen && isShort,
+                headerNotices:
+                    (!isLandscapeSplit && inlineHeaderNotices) ? notices : null,
+              );
+            } else if (!isLandscapeSplit && inlineHeaderNotices) {
+              feed = ListView.separated(
+                controller: _scrollController,
+                itemCount: state.entries.length + 1,
+                separatorBuilder: (_, _) => SizedBox(height: verticalGap),
+                itemBuilder: (context, index) {
+                  if (index == 0) {
+                    return Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: notices,
+                    );
+                  }
+                  final entry = state.entries[index - 1];
+                  return _EntryBubble(
+                    key: ValueKey(entry.id),
+                    entry: entry,
+                  );
+                },
+              );
+            } else {
+              feed = ListView.separated(
+                controller: _scrollController,
+                itemCount: state.entries.length,
+                separatorBuilder: (_, _) => SizedBox(height: verticalGap),
+                itemBuilder: (context, index) => _EntryBubble(
+                  key: ValueKey(state.entries[index].id),
+                  entry: state.entries[index],
+                ),
+              );
+            }
+
+            final inputRow = Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _inputController,
+                    enabled: !isBusy,
+                    textInputAction: TextInputAction.send,
+                    onSubmitted: (_) => _sendInput(),
+                    style: textTheme.bodyMedium,
+                    decoration: InputDecoration(
+                      hintText: l10n.assistantInputHint,
+                      filled: true,
+                      fillColor: colors.surfaceContainerLow,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: EaSpace.s4,
+                        vertical: EaSpace.s3,
                       ),
-                      if (state.modelLoadError != null &&
-                          !state.isPreloadingModel) ...[
-                        const SizedBox(width: EaSpace.s2),
-                        Semantics(
-                          button: true,
-                          label: l10n.actionRetry,
-                          child: InkWell(
-                            onTap: () => unawaited(controller.preloadModel()),
-                            borderRadius: BorderRadius.circular(EaRadius.pill),
-                            splashFactory: InkRipple.splashFactory,
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(
-                                minHeight: EaSize.touch,
-                              ),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: EaSpace.s2,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(EaRadius.pill),
+                        borderSide: BorderSide(color: colors.outlineVariant),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(EaRadius.pill),
+                        borderSide: BorderSide(color: colors.outlineVariant),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: EaSpace.s2),
+                EaIconTile(
+                  icon: Symbols.send_rounded,
+                  semanticLabel: l10n.actionSend,
+                  onTap: isBusy ? null : _sendInput,
+                ),
+                if (isKeyboardOpen) ...[
+                  const SizedBox(width: EaSpace.s2),
+                  EaIconTile(
+                    icon: isBusy ? Symbols.close_rounded : Symbols.mic_rounded,
+                    semanticLabel:
+                        isBusy ? l10n.actionCancel : l10n.actionSpeak,
+                    onTap: isBusy
+                        ? controller.cancelActive
+                        : controller.toggleVoice,
+                  ),
+                ],
+                if (state.entries.isNotEmpty && !isBusy) ...[
+                  const SizedBox(width: EaSpace.s2),
+                  EaIconTile(
+                    icon: Symbols.delete_sweep_rounded,
+                    semanticLabel: l10n.actionClearConversation,
+                    onTap: controller.clearConversation,
+                  ),
+                ],
+              ],
+            );
+
+            final voiceControls = Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                EaVoiceOrb(
+                  phase: state.phase,
+                  provenance: state.activeProvenance,
+                  reduceMotion: config.reduceMotion,
+                  diameter: isDenseHeight ? EaSize.orbCompact : EaSize.orb,
+                  showLabel: !isShort || isLandscapeSplit,
+                  onTap: controller.toggleVoice,
+                ),
+                if (isBusy) ...[
+                  SizedBox(height: isShort ? EaSpace.s1 : EaSpace.s2),
+                  EaPillButton(
+                    label: l10n.actionCancel,
+                    icon: Symbols.close_rounded,
+                    variant: EaPillButtonVariant.secondary,
+                    onPressed: controller.cancelActive,
+                  ),
+                ],
+              ],
+            );
+
+            final maxFrameWidth = isLandscapeSplit
+                ? EaSize.contentMaxWidth + EaSize.landscapeSidePanelWidth
+                : EaSize.contentMaxWidth;
+
+            return Center(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: maxFrameWidth),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
+                  child: Column(
+                    children: [
+                      SizedBox(height: verticalGap),
+                      EaStatusStrip(
+                        deviceState: deviceState,
+                        mode: config.mode,
+                        pendingSyncCount: pendingSync,
+                        onOpenSettings: () =>
+                            unawaited(showSettingsSheet(context)),
+                      ),
+                      if (isLandscapeSplit) ...[
+                        SizedBox(height: verticalGap),
+                        Expanded(
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  children: [
+                                    if (notices.isNotEmpty) ...[
+                                      ConstrainedBox(
+                                        constraints: BoxConstraints(
+                                          maxHeight:
+                                              constraints.maxHeight * 0.28,
+                                        ),
+                                        child: SingleChildScrollView(
+                                          child: Column(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: notices,
+                                          ),
+                                        ),
+                                      ),
+                                      SizedBox(height: verticalGap),
+                                    ],
+                                    Expanded(child: feed),
+                                    if (state.liveTranscript.isNotEmpty) ...[
+                                      const SizedBox(height: EaSpace.s2),
+                                      _LiveTranscriptCard(
+                                        transcript: state.liveTranscript,
+                                        style: textTheme.bodyLarge,
+                                      ),
+                                    ],
+                                    SizedBox(height: verticalGap),
+                                    inputRow,
+                                    SizedBox(height: verticalGap),
+                                  ],
                                 ),
+                              ),
+                              const SizedBox(width: EaSpace.s4),
+                              SizedBox(
+                                width: EaSize.landscapeSidePanelWidth,
                                 child: Center(
-                                  child: Text(
-                                    l10n.actionRetry,
-                                    style: textTheme.labelLarge?.copyWith(
-                                      color: colors.primary,
-                                    ),
+                                  child: SingleChildScrollView(
+                                    child: voiceControls,
                                   ),
                                 ),
                               ),
-                            ),
+                            ],
                           ),
                         ),
+                      ] else ...[
+                        if (!compactNotices && notices.isNotEmpty)
+                          if (isDenseHeight)
+                            ConstrainedBox(
+                              constraints: BoxConstraints(
+                                maxHeight: constraints.maxHeight * 0.22,
+                              ),
+                              child: SingleChildScrollView(
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: notices,
+                                ),
+                              ),
+                            )
+                          else
+                            ...notices,
+                        SizedBox(height: verticalGap),
+                        Expanded(
+                          child: Column(
+                            children: [
+                              Expanded(child: feed),
+                              if (compactHeader &&
+                                  state.liveTranscript.isNotEmpty) ...[
+                                const SizedBox(height: EaSpace.s2),
+                                _LiveTranscriptCard(
+                                  transcript: state.liveTranscript,
+                                  style: textTheme.bodyLarge,
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                        if (!compactHeader &&
+                            state.liveTranscript.isNotEmpty) ...[
+                          const SizedBox(height: EaSpace.s2),
+                          _LiveTranscriptCard(
+                            transcript: state.liveTranscript,
+                            style: textTheme.bodyLarge,
+                          ),
+                        ],
+                        SizedBox(height: verticalGap),
+                        inputRow,
+                        if (!isKeyboardOpen) ...[
+                          SizedBox(height: verticalGap),
+                          voiceControls,
+                        ],
+                        SizedBox(height: verticalGap),
                       ],
                     ],
                   ),
                 ),
-              ],
-              if (deviceState.network == NetworkType.offline) ...[
-                const SizedBox(height: EaSpace.s2),
-                EaGlassCard(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: EaSpace.s3,
-                    vertical: EaSpace.s2,
-                  ),
-                  child: Row(
-                    children: [
-                      EaNetworkBadge(network: deviceState.network),
-                      const SizedBox(width: EaSpace.s2),
-                      Expanded(
-                        child: Text(
-                          l10n.statusOfflineNotice,
-                          style: textTheme.bodySmall?.copyWith(
-                            color: colors.onSurfaceVariant,
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _buildNotices({
+    required BuildContext context,
+    required EaLocalizations l10n,
+    required ColorScheme colors,
+    required TextTheme textTheme,
+    required AssistantState state,
+    required AssistantController controller,
+    required DeviceState deviceState,
+  }) {
+    return [
+      if (!state.isModelLoaded) ...[
+        const SizedBox(height: EaSpace.s2),
+        EaGlassCard(
+          padding: const EdgeInsets.symmetric(
+            horizontal: EaSpace.s3,
+            vertical: EaSpace.s2,
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: EaStatusBadge(
+                  kind: state.modelLoadError != null && !state.isPreloadingModel
+                      ? EaStatusKind.error
+                      : EaStatusKind.warning,
+                  label: state.modelLoadError != null &&
+                          !state.isPreloadingModel
+                      ? state.modelLoadError!
+                      : l10n.statusModelLoading,
+                ),
+              ),
+              if (state.modelLoadError != null && !state.isPreloadingModel) ...[
+                const SizedBox(width: EaSpace.s2),
+                Semantics(
+                  button: true,
+                  label: l10n.actionRetry,
+                  child: InkWell(
+                    onTap: () => unawaited(controller.preloadModel()),
+                    borderRadius: BorderRadius.circular(EaRadius.pill),
+                    splashFactory: InkRipple.splashFactory,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        minHeight: EaSize.touch,
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: EaSpace.s2,
+                        ),
+                        child: Center(
+                          child: Text(
+                            l10n.actionRetry,
+                            style: textTheme.labelLarge?.copyWith(
+                              color: colors.primary,
+                            ),
                           ),
                         ),
                       ),
-                    ],
-                  ),
-                ),
-              ],
-              if (state.statusBanner != null) ...[
-                const SizedBox(height: EaSpace.s2),
-                EaGlassCard(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: EaSpace.s3,
-                    vertical: EaSpace.s2,
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: EaStatusBadge(
-                          kind: EaStatusKind.success,
-                          label: state.statusBanner!,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-              const SizedBox(height: EaSpace.s3),
-              Expanded(
-                child: state.entries.isEmpty
-                    ? _EmptyAssistantView(
-                        onQuickPrompt: controller.submitText,
-                      )
-                    : ListView.separated(
-                        controller: _scrollController,
-                        itemCount: state.entries.length,
-                        separatorBuilder: (_, _) =>
-                            const SizedBox(height: EaSpace.s3),
-                        itemBuilder: (context, index) => _EntryBubble(
-                          key: ValueKey(state.entries[index].id),
-                          entry: state.entries[index],
-                        ),
-                      ),
-              ),
-              if (state.liveTranscript.isNotEmpty) ...[
-                const SizedBox(height: EaSpace.s2),
-                EaGlassCard(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: EaSpace.s3,
-                    vertical: EaSpace.s2,
-                  ),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      state.liveTranscript,
-                      style: textTheme.bodyLarge,
                     ),
                   ),
                 ),
               ],
-              const SizedBox(height: EaSpace.s3),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _inputController,
-                      enabled: !isBusy,
-                      textInputAction: TextInputAction.send,
-                      onSubmitted: (_) => _sendInput(),
-                      style: textTheme.bodyMedium,
-                      decoration: InputDecoration(
-                        hintText: l10n.assistantInputHint,
-                        filled: true,
-                        fillColor: colors.surfaceContainerLow,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: EaSpace.s4,
-                          vertical: EaSpace.s3,
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(EaRadius.pill),
-                          borderSide: BorderSide(color: colors.outlineVariant),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(EaRadius.pill),
-                          borderSide: BorderSide(color: colors.outlineVariant),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: EaSpace.s2),
-                  EaIconTile(
-                    icon: Symbols.send_rounded,
-                    semanticLabel: l10n.actionSend,
-                    onTap: isBusy ? null : _sendInput,
-                  ),
-                  if (state.entries.isNotEmpty && !isBusy) ...[
-                    const SizedBox(width: EaSpace.s2),
-                    EaIconTile(
-                      icon: Symbols.delete_sweep_rounded,
-                      semanticLabel: l10n.actionClearConversation,
-                      onTap: controller.clearConversation,
-                    ),
-                  ],
-                ],
-              ),
-              const SizedBox(height: EaSpace.s3),
-              EaVoiceOrb(
-                phase: state.phase,
-                provenance: state.activeProvenance,
-                reduceMotion: config.reduceMotion,
-                onTap: controller.toggleVoice,
-              ),
-              if (isBusy) ...[
-                const SizedBox(height: EaSpace.s2),
-                EaPillButton(
-                  label: l10n.actionCancel,
-                  icon: Symbols.close_rounded,
-                  variant: EaPillButtonVariant.secondary,
-                  onPressed: controller.cancelActive,
-                ),
-              ],
-              const SizedBox(height: EaSpace.s3),
             ],
           ),
+        ),
+      ],
+      if (deviceState.network == NetworkType.offline) ...[
+        const SizedBox(height: EaSpace.s2),
+        EaGlassCard(
+          padding: const EdgeInsets.symmetric(
+            horizontal: EaSpace.s3,
+            vertical: EaSpace.s2,
+          ),
+          child: Row(
+            children: [
+              EaNetworkBadge(network: deviceState.network),
+              const SizedBox(width: EaSpace.s2),
+              Expanded(
+                child: Text(
+                  l10n.statusOfflineNotice,
+                  style: textTheme.bodySmall?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+      if (state.statusBanner != null) ...[
+        const SizedBox(height: EaSpace.s2),
+        EaGlassCard(
+          padding: const EdgeInsets.symmetric(
+            horizontal: EaSpace.s3,
+            vertical: EaSpace.s2,
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: EaStatusBadge(
+                  kind: EaStatusKind.success,
+                  label: state.statusBanner!,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ];
+  }
+}
+
+class _LiveTranscriptCard extends StatelessWidget {
+  const new({
+    required this.transcript,
+    required this.style,
+  });
+
+  final String transcript;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) {
+    return EaGlassCard(
+      padding: const EdgeInsets.symmetric(
+        horizontal: EaSpace.s3,
+        vertical: EaSpace.s2,
+      ),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Text(
+          transcript,
+          style: style,
         ),
       ),
     );
@@ -302,9 +514,17 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
 }
 
 class _EmptyAssistantView extends StatelessWidget {
-  const new({required this.onQuickPrompt});
+  const new({
+    required this.onQuickPrompt,
+    this.compact = false,
+    this.hideIllustration = false,
+    this.headerNotices,
+  });
 
   final ValueChanged<String> onQuickPrompt;
+  final bool compact;
+  final bool hideIllustration;
+  final List<Widget>? headerNotices;
 
   @override
   Widget build(BuildContext context) {
@@ -323,13 +543,32 @@ class _EmptyAssistantView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            EaIllustration(
-              asset: EaIllustrationAsset.profilMateriel,
-              title: l10n.assistantEmptyTitle,
-              subtitle: l10n.assistantEmptySubtitle,
-              size: EaSize.illustrationS,
-            ),
-            const SizedBox(height: EaSpace.s4),
+            if (headerNotices != null && headerNotices!.isNotEmpty) ...[
+              ...headerNotices!,
+              SizedBox(height: compact ? EaSpace.s2 : EaSpace.s3),
+            ],
+            if (hideIllustration) ...[
+              Text(
+                l10n.assistantEmptyTitle,
+                style: textTheme.titleLarge,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: EaSpace.s1),
+              Text(
+                l10n.assistantEmptySubtitle,
+                style: textTheme.bodyMedium?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ] else
+              EaIllustration(
+                asset: EaIllustrationAsset.profilMateriel,
+                title: l10n.assistantEmptyTitle,
+                subtitle: l10n.assistantEmptySubtitle,
+                size: EaSize.illustrationS,
+              ),
+            SizedBox(height: compact ? EaSpace.s2 : EaSpace.s4),
             Wrap(
               spacing: EaSpace.s2,
               runSpacing: EaSpace.s2,
@@ -350,9 +589,12 @@ class _EmptyAssistantView extends StatelessWidget {
                         child: Center(
                           widthFactor: 1,
                           child: Container(
-                            height: EaSize.tagHeight,
+                            constraints: const BoxConstraints(
+                              minHeight: EaSize.tagHeight,
+                            ),
                             padding: const EdgeInsets.symmetric(
                               horizontal: EaSpace.s3,
+                              vertical: EaSpace.s1,
                             ),
                             decoration: BoxDecoration(
                               borderRadius:
@@ -361,9 +603,11 @@ class _EmptyAssistantView extends StatelessWidget {
                             ),
                             child: Center(
                               widthFactor: 1,
+                              heightFactor: 1,
                               child: Text(
                                 prompt,
                                 style: textTheme.labelMedium,
+                                textAlign: TextAlign.center,
                               ),
                             ),
                           ),

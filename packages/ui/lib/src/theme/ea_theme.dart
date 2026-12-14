@@ -281,6 +281,30 @@ abstract final class EaSize {
 
   /// 160 dp max height for the captured photo preview thumbnail in Vision.
   static const double visionThumbnailMaxHeight = 160;
+
+  /// 76 dp compact voice orb diameter for short or landscape viewports.
+  static const double orbCompact = 76;
+
+  /// 640 dp centered maximum content width on wide screens and tablets.
+  static const double contentMaxWidth = 640;
+
+  /// 560 dp maximum modal bottom sheet width on wide screens and tablets.
+  static const double sheetMaxWidth = 560;
+
+  /// 340 dp narrow-screen breakpoint switching outer margin from 16 to 12 dp.
+  static const double compactWidthBreakpoint = 340;
+
+  /// 520 dp compact-height breakpoint triggering dense or landscape layouts.
+  static const double compactHeightBreakpoint = 520;
+
+  /// 560 dp landscape-width breakpoint enabling two-column split layouts.
+  static const double landscapeBreakpointWidth = 560;
+
+  /// 600 dp wide/tablet breakpoint increasing outer horizontal padding.
+  static const double wideBreakpointWidth = 600;
+
+  /// 220 dp fixed side panel width for controls in landscape two-column mode.
+  static const double landscapeSidePanelWidth = 220;
 }
 
 /// Opacity and static halo alpha tokens.

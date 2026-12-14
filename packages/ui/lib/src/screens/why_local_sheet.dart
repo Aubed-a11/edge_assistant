@@ -20,6 +20,8 @@ Future<void> showWhyLocalSheet(
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
+      constraints: const BoxConstraints(maxWidth: EaSize.sheetMaxWidth),
       backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
       barrierColor: Theme.of(context).colorScheme.scrim,
       elevation: 1,
@@ -73,19 +75,24 @@ class WhyLocalSheet extends StatelessWidget {
               ),
             ),
             const SizedBox(height: EaSpace.s4),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
+            SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                spacing: EaSpace.s2,
+                runSpacing: EaSpace.s2,
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
                     l10n.whyLocalSheetTitle,
                     style: textTheme.titleLarge,
                   ),
-                ),
-                EaProvenanceBadge(
-                  provenance: answer.provenance,
-                  latencyMs: answer.totalMs,
-                ),
-              ],
+                  EaProvenanceBadge(
+                    provenance: answer.provenance,
+                    latencyMs: answer.totalMs,
+                  ),
+                ],
+              ),
             ),
             if (decision.isPrivacyProtected) ...[
               const SizedBox(height: EaSpace.s3),

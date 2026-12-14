@@ -59,7 +59,7 @@ class EaBadge extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
 
     return Container(
-      height: EaSize.badgeHeight,
+      constraints: const BoxConstraints(minHeight: EaSize.badgeHeight),
       padding: const EdgeInsets.symmetric(horizontal: EaSpace.s2),
       decoration: BoxDecoration(
         color: backgroundColor,
@@ -78,9 +78,11 @@ class EaBadge extends StatelessWidget {
             fill: 0,
           ),
           const SizedBox(width: EaSpace.s1),
-          Text(
-            label,
-            style: textTheme.labelMedium?.copyWith(color: foregroundColor),
+          Flexible(
+            child: Text(
+              label,
+              style: textTheme.labelMedium?.copyWith(color: foregroundColor),
+            ),
           ),
           if (metricText != null) ...[
             const SizedBox(width: EaSpace.s1),

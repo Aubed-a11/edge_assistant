@@ -65,7 +65,7 @@ class EaStatusStrip extends StatelessWidget {
         : EaSpace.s2;
 
     return Container(
-      height: EaSize.statusStrip,
+      constraints: const BoxConstraints(minHeight: EaSize.statusStrip),
       padding: const EdgeInsets.only(left: EaSpace.s3),
       decoration: BoxDecoration(
         color: ea.surfaceGlass,
@@ -133,16 +133,22 @@ class EaStatusStrip extends StatelessWidget {
                 onTap: onOpenSettings,
                 radius: EaSize.touch / 2,
                 splashFactory: InkRipple.splashFactory,
-                child: SizedBox(
-                  width: EaSize.touch,
-                  height: EaSize.statusStrip,
-                  child: Icon(
-                    Symbols.settings_rounded,
-                    size: EaSize.iconM,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    weight: 300,
-                    grade: -25,
-                    fill: 0,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minWidth: EaSize.touch,
+                    minHeight: EaSize.statusStrip - (EaSize.stroke * 2),
+                  ),
+                  child: Center(
+                    widthFactor: 1,
+                    heightFactor: 1,
+                    child: Icon(
+                      Symbols.settings_rounded,
+                      size: EaSize.iconM,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      weight: 300,
+                      grade: -25,
+                      fill: 0,
+                    ),
                   ),
                 ),
               ),

@@ -50,6 +50,23 @@ mis en évidence plusieurs points de fragilité concrets à corriger durablement
      budget de l'orbe (`<= 64` points, `<= 30 FPS`), cibles `>= 48 dp`, et rendu
      sans erreur ni débordement à zoom `1.5×` sur `360 × 806 dp` pour
      `AssistantScreen`, `VisionScreen`, `WhyLocalSheet` et `SettingsSheet`.
+   - **Responsivité multi-écrans & clavier (`EaSize` breakpoints)** :
+     - Tokens adaptatifs ajoutés à `EaSize` (`orbCompact`, `contentMaxWidth`,
+       `sheetMaxWidth`, `compactWidthBreakpoint`, `compactHeightBreakpoint`,
+       `landscapeBreakpointWidth`, `wideBreakpointWidth`,
+       `landscapeSidePanelWidth`).
+     - Hauteurs fluides (`minHeight`) sur `EaBadge`, `EaStatusStrip`,
+       `EaBottomNav` et les puces rapides ; en-têtes `Wrap` sur `VisionScreen`,
+       `SettingsSheet` et `WhyLocalSheet` ; largeur maximale centrée sur
+       tablette (`<= 640 dp` pour les écrans, `<= 560 dp` pour les feuilles).
+     - Sur `AssistantScreen`, ouverture du clavier virtuel masque `EaVoiceOrb`
+       et expose un bouton micro/annuler `48 dp` en ligne ; en paysage large
+       (`>= 560 dp` et hauteur `< 520 dp`), `AssistantScreen` et `VisionScreen`
+       basculent en disposition 2 colonnes.
+     - Vérifié sans erreur sur 6 profils (`320 × 568`, `360 × 640`,
+       `360 × 806` + clavier `300 dp`, `806 × 360` paysage, `640 × 360` +
+       clavier `160 dp`, `840 × 1024` à `2.0×`) dans
+       [`responsive_layout_test.dart`](../../packages/ui/test/responsive_layout_test.dart).
 
 2. **TTS Android auto-cicatrisant (`packages/adapters/lib/src/tts/`)**
    - Ajout de la déclaration `<intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>`

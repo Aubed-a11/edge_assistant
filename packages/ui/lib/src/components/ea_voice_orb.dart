@@ -40,6 +40,8 @@ class EaVoiceOrb extends StatefulWidget {
     this.provenance = Provenance.local,
     this.amplitude = 0,
     this.reduceMotion = false,
+    this.diameter = EaSize.orb,
+    this.showLabel = true,
     this.onTap,
     this.statusLabel,
     super.key,
@@ -56,6 +58,12 @@ class EaVoiceOrb extends StatefulWidget {
 
   /// User preference disabling orb motion.
   final bool reduceMotion;
+
+  /// Outer orb diameter in dp (defaults to `EaSize.orb` = 128 dp).
+  final double diameter;
+
+  /// Whether to display the phase caption below the orb.
+  final bool showLabel;
 
   /// Tap callback triggering push-to-talk or retry.
   final VoidCallback? onTap;
@@ -183,11 +191,11 @@ class _EaVoiceOrbState extends State<EaVoiceOrb>
           child: RepaintBoundary(
             child: InkResponse(
               onTap: widget.onTap,
-              radius: EaSize.orb / 2,
+              radius: widget.diameter / 2,
               splashFactory: InkRipple.splashFactory,
               child: SizedBox(
-                width: EaSize.orb,
-                height: EaSize.orb,
+                width: widget.diameter,
+                height: widget.diameter,
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
@@ -200,8 +208,8 @@ class _EaVoiceOrbState extends State<EaVoiceOrb>
                           child: Image.asset(
                             'assets/sprites/orb_glow.png',
                             package: 'ui',
-                            width: EaSize.orb,
-                            height: EaSize.orb,
+                            width: widget.diameter,
+                            height: widget.diameter,
                             cacheWidth: 256,
                             excludeFromSemantics: true,
                           ),
@@ -209,7 +217,7 @@ class _EaVoiceOrbState extends State<EaVoiceOrb>
                       ),
                     ),
                     CustomPaint(
-                      size: const Size.square(EaSize.orb),
+                      size: Size.square(widget.diameter),
                       painter: _OrbPainter(
                         coreColor: coreColor,
                         rimColor: rimColor,
@@ -237,14 +245,18 @@ class _EaVoiceOrbState extends State<EaVoiceOrb>
             ),
           ),
         ),
-        const SizedBox(height: EaSpace.s3),
-        Text(
-          effectiveLabel,
-          style: textTheme.labelMedium?.copyWith(
-            color: colors.onSurfaceVariant,
+        if (widget.showLabel) ...[
+          SizedBox(
+            height: widget.diameter < EaSize.orb ? EaSpace.s2 : EaSpace.s3,
           ),
-          textAlign: TextAlign.center,
-        ),
+          Text(
+            effectiveLabel,
+            style: textTheme.labelMedium?.copyWith(
+              color: colors.onSurfaceVariant,
+            ),
+            textAlign: TextAlign.center,
+          ),
+        ],
       ],
     );
   }

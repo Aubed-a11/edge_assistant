@@ -47,23 +47,29 @@ class EaBottomNav extends StatelessWidget {
           ),
         ),
         padding: EdgeInsets.only(bottom: bottomInset),
-        height: EaSize.nav + bottomInset,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
-          children: [
-            _NavItem(
-              icon: Symbols.graphic_eq_rounded,
-              label: l10n.tabAssistant,
-              selected: activeTab == EaNavTab.assistant,
-              onTap: () => onSelectTab(EaNavTab.assistant),
+        constraints: BoxConstraints(minHeight: EaSize.nav + bottomInset),
+        child: Center(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: EaSize.contentMaxWidth),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                _NavItem(
+                  icon: Symbols.graphic_eq_rounded,
+                  label: l10n.tabAssistant,
+                  selected: activeTab == EaNavTab.assistant,
+                  onTap: () => onSelectTab(EaNavTab.assistant),
+                ),
+                _NavItem(
+                  icon: Symbols.center_focus_strong_rounded,
+                  label: l10n.tabVision,
+                  selected: activeTab == EaNavTab.vision,
+                  onTap: () => onSelectTab(EaNavTab.vision),
+                ),
+              ],
             ),
-            _NavItem(
-              icon: Symbols.center_focus_strong_rounded,
-              label: l10n.tabVision,
-              selected: activeTab == EaNavTab.vision,
-              onTap: () => onSelectTab(EaNavTab.vision),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -97,9 +103,12 @@ class _NavItem extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           splashFactory: InkRipple.splashFactory,
-          child: SizedBox(
-            height: EaSize.nav,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              minHeight: EaSize.nav - EaSize.stroke,
+            ),
             child: Column(
+              mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 AnimatedContainer(
@@ -125,6 +134,8 @@ class _NavItem extends StatelessWidget {
                 const SizedBox(height: EaSpace.s1),
                 Text(
                   label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: textTheme.labelMedium?.copyWith(color: fg),
                 ),
               ],

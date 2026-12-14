@@ -43,19 +43,27 @@ class VisionScreen extends ConsumerWidget {
     return EaHaloBackground(
       child: SafeArea(
         bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: EaSpace.s4),
-          child: Column(
-            children: [
-              const SizedBox(height: EaSpace.s3),
-              EaStatusStrip(
-                deviceState: deviceState,
-                mode: config.mode,
-                pendingSyncCount: pendingSync,
-                onOpenSettings: () => unawaited(showSettingsSheet(context)),
-              ),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final isNarrow =
+                constraints.maxWidth < EaSize.compactWidthBreakpoint;
+            final isWide = constraints.maxWidth >= EaSize.wideBreakpointWidth;
+            final isShort =
+                constraints.maxHeight < EaSize.compactHeightBreakpoint;
+            final compactNotices =
+                constraints.maxHeight < EaSize.wideBreakpointWidth;
+            final isLandscapeSplit = isShort &&
+                constraints.maxWidth >= EaSize.landscapeBreakpointWidth;
+            final horizontalPadding =
+                isNarrow ? EaSpace.s3 : (isWide ? EaSpace.s6 : EaSpace.s4);
+            final verticalGap = isShort ? EaSpace.s2 : EaSpace.s3;
+            final maxFrameWidth = isLandscapeSplit
+                ? EaSize.contentMaxWidth + EaSize.landscapeSidePanelWidth
+                : EaSize.contentMaxWidth;
+
+            final notices = <Widget>[
               if (isDemoVision) ...[
-                const SizedBox(height: EaSpace.s2),
+                SizedBox(height: verticalGap),
                 EaGlassCard(
                   padding: const EdgeInsets.symmetric(
                     horizontal: EaSpace.s3,
@@ -76,7 +84,7 @@ class VisionScreen extends ConsumerWidget {
                 ),
               ],
               if (isOffline) ...[
-                const SizedBox(height: EaSpace.s2),
+                SizedBox(height: verticalGap),
                 EaGlassCard(
                   padding: const EdgeInsets.symmetric(
                     horizontal: EaSpace.s3,
@@ -98,114 +106,205 @@ class VisionScreen extends ConsumerWidget {
                   ),
                 ),
               ],
-              Expanded(
-                child: Center(
-                  child: SingleChildScrollView(
+            ];
+
+            final mainVisualCard = Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (deviceState.thermal == ThermalState.hot) ...[
+                  EaIllustration(
+                    asset: EaIllustrationAsset.thermiqueChaud,
+                    title: l10n.settingsThermalHotTitle,
+                    size: EaSize.illustrationS,
+                  ),
+                  SizedBox(height: isShort ? EaSpace.s2 : EaSpace.s4),
+                ],
+                if (state.failure != null)
+                  EaGlassCard(
                     child: Column(
-                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        if (deviceState.thermal == ThermalState.hot) ...[
-                          EaIllustration(
-                            asset: EaIllustrationAsset.thermiqueChaud,
-                            title: l10n.settingsThermalHotTitle,
-                            size: EaSize.illustrationS,
-                          ),
-                          const SizedBox(height: EaSpace.s4),
-                        ],
-                        if (state.failure != null)
-                          EaGlassCard(
-                            child: Column(
-                              children: [
-                                EaIllustration(
-                                  asset: EaIllustrationAsset.erreur,
-                                  title: state.failure!.message,
-                                  size: EaSize.illustrationS,
-                                ),
-                              ],
-                            ),
-                          )
-                        else if (state.lastLabel != null)
-                          _VisionResultCard(
-                            label: state.lastLabel!,
-                            image: state.lastImage,
-                          )
-                        else
-                          EaIllustration(
-                            asset: EaIllustrationAsset.vision,
-                            title: l10n.visionEmptyTitle,
-                            subtitle: l10n.visionEmptySubtitle,
-                          ),
-                        const SizedBox(height: EaSpace.s4),
-                        EaGlassCard(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: EaSpace.s4,
-                            vertical: EaSpace.s2,
-                          ),
-                          child: SwitchListTile(
-                            contentPadding: EdgeInsets.zero,
-                            title: Text(
-                              l10n.visionPreferCloudLabel,
-                              style: textTheme.bodyMedium,
-                            ),
-                            value: !isOffline && state.preferCloud,
-                            onChanged: isOffline
-                                ? null
-                                : (val) => controller.setPreferCloud(
-                                      value: val,
-                                    ),
-                          ),
+                        EaIllustration(
+                          asset: EaIllustrationAsset.erreur,
+                          title: state.failure!.message,
+                          size: EaSize.illustrationS,
                         ),
                       ],
                     ),
+                  )
+                else if (state.lastLabel != null)
+                  _VisionResultCard(
+                    label: state.lastLabel!,
+                    image: state.lastImage,
+                  )
+                else
+                  EaIllustration(
+                    asset: EaIllustrationAsset.vision,
+                    title: l10n.visionEmptyTitle,
+                    subtitle: l10n.visionEmptySubtitle,
+                    size: isShort ? EaSize.illustrationS : EaSize.illustrationM,
                   ),
-                ),
+              ],
+            );
+
+            final cloudSwitchCard = EaGlassCard(
+              padding: const EdgeInsets.symmetric(
+                horizontal: EaSpace.s4,
+                vertical: EaSpace.s2,
               ),
-              const SizedBox(height: EaSpace.s3),
-              Wrap(
-                spacing: EaSpace.s2,
-                runSpacing: EaSpace.s2,
-                alignment: WrapAlignment.center,
-                children: [
+              child: SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(
+                  l10n.visionPreferCloudLabel,
+                  style: textTheme.bodyMedium,
+                ),
+                value: !isOffline && state.preferCloud,
+                onChanged: isOffline
+                    ? null
+                    : (val) => controller.setPreferCloud(
+                          value: val,
+                        ),
+              ),
+            );
+
+            final actionButtons = Wrap(
+              spacing: EaSpace.s2,
+              runSpacing: EaSpace.s2,
+              alignment: WrapAlignment.center,
+              children: [
+                EaPillButton(
+                  label: state.isClassifying
+                      ? l10n.visionLoadingLabel
+                      : l10n.actionClassifyPhoto,
+                  icon: Symbols.photo_camera_rounded,
+                  onPressed: state.isClassifying
+                      ? null
+                      : () => unawaited(controller.classify()),
+                ),
+                if (hasNativePicker)
                   EaPillButton(
-                    label: state.isClassifying
-                        ? l10n.visionLoadingLabel
-                        : l10n.actionClassifyPhoto,
-                    icon: Symbols.photo_camera_rounded,
+                    label: l10n.actionPickGallery,
+                    icon: Symbols.photo_library_rounded,
+                    variant: EaPillButtonVariant.secondary,
                     onPressed: state.isClassifying
                         ? null
-                        : () => unawaited(controller.classify()),
+                        : () => unawaited(
+                              controller.classify(
+                                null,
+                                VisionImageSource.gallery,
+                              ),
+                            ),
                   ),
-                  if (hasNativePicker)
-                    EaPillButton(
-                      label: l10n.actionPickGallery,
-                      icon: Symbols.photo_library_rounded,
-                      variant: EaPillButtonVariant.secondary,
-                      onPressed: state.isClassifying
-                          ? null
-                          : () => unawaited(
-                                controller.classify(
-                                  null,
-                                  VisionImageSource.gallery,
+              ],
+            );
+
+            final serverDurationNote = state.lastLabel?.serverDurationMs == null
+                ? null
+                : Text(
+                    '${l10n.metricServerDuration} : '
+                    '${EaFormatters.formatDuration(
+                      state.lastLabel!.serverDurationMs!,
+                    )}',
+                    style: ea.metricSmall.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+                    textAlign: TextAlign.center,
+                  );
+
+            return Center(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: maxFrameWidth),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
+                  child: Column(
+                    children: [
+                      SizedBox(height: verticalGap),
+                      EaStatusStrip(
+                        deviceState: deviceState,
+                        mode: config.mode,
+                        pendingSyncCount: pendingSync,
+                        onOpenSettings: () =>
+                            unawaited(showSettingsSheet(context)),
+                      ),
+                      if (isLandscapeSplit) ...[
+                        SizedBox(height: verticalGap),
+                        Expanded(
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Expanded(
+                                child: SingleChildScrollView(
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      ...notices,
+                                      if (notices.isNotEmpty)
+                                        SizedBox(height: verticalGap),
+                                      mainVisualCard,
+                                      SizedBox(height: verticalGap),
+                                    ],
+                                  ),
                                 ),
                               ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: EaSpace.s4),
-              if (state.lastLabel?.serverDurationMs != null) ...[
-                Text(
-                  '${l10n.metricServerDuration} : '
-                  '${EaFormatters.formatDuration(
-                    state.lastLabel!.serverDurationMs!,
-                  )}',
-                  style: ea.metricSmall.copyWith(
-                    color: colors.onSurfaceVariant,
+                              const SizedBox(width: EaSpace.s4),
+                              SizedBox(
+                                width: EaSize.landscapeSidePanelWidth,
+                                child: Center(
+                                  child: SingleChildScrollView(
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        cloudSwitchCard,
+                                        SizedBox(height: verticalGap),
+                                        actionButtons,
+                                        if (serverDurationNote != null) ...[
+                                          SizedBox(height: verticalGap),
+                                          serverDurationNote,
+                                        ],
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ] else ...[
+                        if (!compactNotices) ...notices,
+                        Expanded(
+                          child: Center(
+                            child: SingleChildScrollView(
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  if (compactNotices) ...[
+                                    ...notices,
+                                    if (notices.isNotEmpty)
+                                      SizedBox(height: verticalGap),
+                                  ],
+                                  mainVisualCard,
+                                  SizedBox(
+                                    height: isShort ? EaSpace.s2 : EaSpace.s4,
+                                  ),
+                                  cloudSwitchCard,
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        SizedBox(height: verticalGap),
+                        actionButtons,
+                        SizedBox(height: isShort ? EaSpace.s2 : EaSpace.s4),
+                        if (serverDurationNote != null) ...[
+                          serverDurationNote,
+                          const SizedBox(height: EaSpace.s2),
+                        ],
+                      ],
+                    ],
                   ),
                 ),
-                const SizedBox(height: EaSpace.s2),
-              ],
-            ],
-          ),
+              ),
+            );
+          },
         ),
       ),
     );
@@ -250,22 +349,33 @@ class _VisionResultCard extends StatelessWidget {
             ),
             const SizedBox(height: EaSpace.s3),
           ],
-          Row(
-            children: [
-              Expanded(
-                child: Text(label.label, style: textTheme.headlineSmall),
-              ),
-              EaProvenanceBadge(
-                provenance: label.provenance,
-                latencyMs: label.latencyMs,
-              ),
-            ],
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              spacing: EaSpace.s2,
+              runSpacing: EaSpace.s2,
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(label.label, style: textTheme.headlineSmall),
+                EaProvenanceBadge(
+                  provenance: label.provenance,
+                  latencyMs: label.latencyMs,
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: EaSpace.s4),
-          Row(
-            children: [
-              Expanded(
-                child: Column(
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              spacing: EaSpace.s4,
+              runSpacing: EaSpace.s2,
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.end,
+              children: [
+                Column(
+                  mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
@@ -280,23 +390,24 @@ class _VisionResultCard extends StatelessWidget {
                     ),
                   ],
                 ),
-              ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    l10n.visionLatencyLabel,
-                    style: textTheme.bodySmall?.copyWith(
-                      color: colors.onSurfaceVariant,
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      l10n.visionLatencyLabel,
+                      style: textTheme.bodySmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
                     ),
-                  ),
-                  Text(
-                    EaFormatters.formatDuration(label.latencyMs),
-                    style: ea.metricMedium,
-                  ),
-                ],
-              ),
-            ],
+                    Text(
+                      EaFormatters.formatDuration(label.latencyMs),
+                      style: ea.metricMedium,
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: EaSpace.s3),
           Text(

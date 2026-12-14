@@ -19,6 +19,8 @@ Future<void> showSettingsSheet(BuildContext context) =>
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
+      constraints: const BoxConstraints(maxWidth: EaSize.sheetMaxWidth),
       backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
       barrierColor: Theme.of(context).colorScheme.scrim,
       elevation: 1,
@@ -78,13 +80,18 @@ class SettingsSheet extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: EaSpace.s4),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(l10n.settingsTitle, style: textTheme.titleLarge),
-                ),
-                EaModeBadge(mode: config.mode),
-              ],
+            SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                spacing: EaSpace.s2,
+                runSpacing: EaSpace.s2,
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(l10n.settingsTitle, style: textTheme.titleLarge),
+                  EaModeBadge(mode: config.mode),
+                ],
+              ),
             ),
             const SizedBox(height: EaSpace.s4),
             Text(l10n.settingsModeSection, style: textTheme.titleSmall),
