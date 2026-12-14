@@ -22,16 +22,21 @@ Future<void> main() async {
 
   final supabaseCfg = SupabaseRuntimeConfig.fromEnvironment();
   if (supabaseCfg.isConfigured) {
-    await Supabase.initialize(
-      url: supabaseCfg.url,
-      publishableKey: supabaseCfg.anonKey,
-    );
+    try {
+      await Supabase.initialize(
+        url: supabaseCfg.url,
+        publishableKey: supabaseCfg.anonKey,
+      );
+    } on Object {
+      // Cold launch must never fail when offline or misconfigured.
+    }
   }
 
   final database = await EdgeAssistantDatabase.openDefault();
   final scope = await buildLocalEnginesEdgeAssistantScope(
     databaseOverride: database,
     enableBackgroundSync: true,
+    enableNativeDeviceBridges: true,
   );
 
   runApp(scope);

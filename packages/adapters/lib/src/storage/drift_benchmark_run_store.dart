@@ -1,6 +1,8 @@
 /// Drift persistence helpers for [BenchmarkRun] & WAL sync flags (US-A7/T3).
 library;
 
+import 'dart:convert';
+
 import 'package:adapters/src/storage/edge_assistant_database.dart';
 import 'package:domain/domain.dart';
 import 'package:drift/drift.dart';
@@ -12,6 +14,7 @@ class DriftBenchmarkRunStore {
 
   static const String _benchmarkRunningKey = 'benchmark_running';
   static const String _lastSyncAtKey = 'last_sync_at_ms';
+  static const String _userConfigKey = 'user_config_json';
 
   final EdgeAssistantDatabase _db;
 
@@ -143,5 +146,49 @@ class DriftBenchmarkRunStore {
   Future<void> writeLastSyncAt(DateTime timestamp) => _db.setSyncMetadata(
     _lastSyncAtKey,
     timestamp.toUtc().millisecondsSinceEpoch.toString(),
+  );
+
+  /// Restores user-edited [Config] preferences (`mode`, `llmThreads`,
+  /// `reduceMotion`) overlaid on top of hardware-selected [base].
+  Future<Config> readUserConfig(Config base) async {
+    try {
+      final raw = await _db.getSyncMetadata(_userConfigKey);
+      if (raw == null || raw.isEmpty) return base;
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map<String, Object?>) return base;
+
+      final modeName = decoded['mode'];
+      final mode = modeName is String &&
+              AppMode.values.any((m) => m.name == modeName)
+          ? AppMode.values.byName(modeName)
+          : base.mode;
+
+      final threadsVal = decoded['llmThreads'];
+      final llmThreads = threadsVal is int && threadsVal >= 1 && threadsVal <= 8
+          ? threadsVal
+          : base.llmThreads;
+
+      final reduceMotionVal = decoded['reduceMotion'];
+      final reduceMotion =
+          reduceMotionVal is bool ? reduceMotionVal : base.reduceMotion;
+
+      return base.copyWith(
+        mode: mode,
+        llmThreads: llmThreads,
+        reduceMotion: reduceMotion,
+      );
+    } on Object {
+      return base;
+    }
+  }
+
+  /// Persists user-edited [Config] preferences so settings survive restarts.
+  Future<void> writeUserConfig(Config config) => _db.setSyncMetadata(
+    _userConfigKey,
+    jsonEncode(<String, Object>{
+      'mode': config.mode.name,
+      'llmThreads': config.llmThreads,
+      'reduceMotion': config.reduceMotion,
+    }),
   );
 }

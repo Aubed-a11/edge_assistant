@@ -54,24 +54,45 @@ class AndroidPhoneActionAdapter implements PhoneActionPort {
          allowedApps ?? defaultAllowedApps,
        );
 
+  /// Action marker used when launching the camera app via explicit intent.
+  static const String cameraAction =
+      'android.media.action.STILL_IMAGE_CAMERA';
+
   /// Default allowlist mapping normalized app names to Android package IDs.
   static const Map<String, String> defaultAllowedApps = {
     'whatsapp': 'com.whatsapp',
     'chrome': 'com.android.chrome',
+    'google': 'com.android.chrome',
+    'navigateur': 'com.android.chrome',
     'youtube': 'com.google.android.youtube',
     'maps': 'com.google.android.apps.maps',
     'google maps': 'com.google.android.apps.maps',
     'parametres': 'com.android.settings',
+    'parametre': 'com.android.settings',
+    'reglages': 'com.android.settings',
+    'reglage': 'com.android.settings',
     'settings': 'com.android.settings',
     'horloge': 'com.google.android.deskclock',
     'clock': 'com.google.android.deskclock',
     'calculatrice': 'com.google.android.calculator',
     'calculator': 'com.google.android.calculator',
     'gmail': 'com.google.android.gm',
+    'mail': 'com.google.android.gm',
+    'email': 'com.google.android.gm',
     'spotify': 'com.spotify.music',
+    'musique': 'com.spotify.music',
     'messages': 'com.google.android.apps.messaging',
+    'message': 'com.google.android.apps.messaging',
+    'sms': 'com.google.android.apps.messaging',
     'telephone': 'com.google.android.dialer',
+    'appel': 'com.google.android.dialer',
+    'appels': 'com.google.android.dialer',
+    'phone': 'com.google.android.dialer',
     'contacts': 'com.google.android.contacts',
+    'contact': 'com.google.android.contacts',
+    'appareil photo': cameraAction,
+    'camera': cameraAction,
+    'photo': cameraAction,
   };
 
   final AndroidIntentLauncher _launcher;
@@ -129,12 +150,19 @@ class AndroidPhoneActionAdapter implements PhoneActionPort {
       );
     }
 
-    await _launcher.launch(
-      action: 'android.intent.action.MAIN',
-      package: packageName,
-      category: 'android.intent.category.LAUNCHER',
-      flags: const [Flag.FLAG_ACTIVITY_NEW_TASK],
-    );
+    if (packageName == cameraAction) {
+      await _launcher.launch(
+        action: cameraAction,
+        flags: const [Flag.FLAG_ACTIVITY_NEW_TASK],
+      );
+    } else {
+      await _launcher.launch(
+        action: 'android.intent.action.MAIN',
+        package: packageName,
+        category: 'android.intent.category.LAUNCHER',
+        flags: const [Flag.FLAG_ACTIVITY_NEW_TASK],
+      );
+    }
 
     return Success('Ouverture de $rawApp.');
   }

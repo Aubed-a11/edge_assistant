@@ -176,14 +176,16 @@ class WhyLocalSheet extends StatelessWidget {
                   ),
                   const SizedBox(height: EaSpace.s3),
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        l10n.whyLocalBytesSent,
-                        style: textTheme.bodySmall?.copyWith(
-                          color: colors.onSurfaceVariant,
+                      Expanded(
+                        child: Text(
+                          l10n.whyLocalBytesSent,
+                          style: textTheme.bodySmall?.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
                         ),
                       ),
+                      const SizedBox(width: EaSpace.s2),
                       Text(
                         EaFormatters.formatBytes(answer.bytesSentToCloud),
                         style: ea.metricMedium,

@@ -268,8 +268,38 @@ void main() {
     });
 
     test(
-      'maps HTTP 429, 401, 503 and premature EOF to NetworkFailure',
+      'maps HTTP 404, 429, 401, 503 and omits Bearer for sb_publishable_ keys',
       () async {
+      final capturedHeaders = <Map<String, String>>[];
+      final pubAdapter = CloudLlmAdapter(
+        config: CloudLlmConfig.fromSupabase(
+          supabaseUrl: 'https://proj.supabase.co',
+          anonKey: 'sb_publishable_demo_public_key',
+        ),
+        initiallyLoaded: true,
+        transport: _FakeCloudHttpTransport(
+          onPost: (req) async {
+            capturedHeaders.add(req.headers);
+            return _sseResponse(const [], statusCode: 404);
+          },
+        ),
+      );
+      final pubEvents = await pubAdapter
+          .generate(
+            const Prompt(systemPrompt: 'sys', userMessage: 'Ping'),
+            const GenerationParams(
+              maxTokens: 32,
+              contextSize: 512,
+              threads: 2,
+            ),
+            CancelToken(),
+          )
+          .toList();
+      expect(capturedHeaders.single['apikey'],
+          equals('sb_publishable_demo_public_key'));
+      expect(capturedHeaders.single.containsKey('authorization'), isFalse);
+      expect(pubEvents.single.failureOrNull?.message, contains('404'));
+
       for (final code in [429, 401, 503]) {
         final adapter = CloudLlmAdapter(
           config: validConfig,

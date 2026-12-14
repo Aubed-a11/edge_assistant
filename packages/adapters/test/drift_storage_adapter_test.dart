@@ -172,6 +172,24 @@ void main() {
         final syncedAt = DateTime.utc(2026, 12, 12, 12, 35);
         await store.writeLastSyncAt(syncedAt);
         expect(await store.readLastSyncAt(), equals(syncedAt));
+
+        const base = Config(llmThreads: 2);
+        expect(await store.readUserConfig(base), equals(base));
+
+        final updated = base.copyWith(
+          mode: AppMode.test,
+          llmThreads: 4,
+          reduceMotion: true,
+        );
+        await store.writeUserConfig(updated);
+        final restored = await store.readUserConfig(base);
+        expect(restored.mode, equals(AppMode.test));
+        expect(restored.llmThreads, equals(4));
+        expect(restored.reduceMotion, isTrue);
+
+        // Corrupt JSON degrades gracefully to hardware base config.
+        await db.setSyncMetadata('user_config_json', '{not-json');
+        expect(await store.readUserConfig(base), equals(base));
       } finally {
         await db.close();
       }

@@ -57,5 +57,29 @@ void main() {
       expect(youtube?.command?.type, equals(CommandType.openApp));
       expect(youtube?.command?.parameters['appName'], equals('youtube'));
     });
+
+    test('strips leading French articles & trailing politeness suffixes',
+        () async {
+      final cases = <String, String>{
+        'Ouvre les paramètres': 'parametres',
+        'Ouvre la calculatrice': 'calculatrice',
+        "Ouvre l'horloge": 'horloge',
+        "Ouvre WhatsApp s'il te plaît": 'whatsapp',
+        'Lance mon mail svp': 'mail',
+      };
+      for (final entry in cases.entries) {
+        final intent = (await adapter.classify(entry.key)).valueOrNull;
+        expect(
+          intent?.command?.type,
+          equals(CommandType.openApp),
+          reason: entry.key,
+        );
+        expect(
+          intent?.command?.parameters['appName'],
+          equals(entry.value),
+          reason: entry.key,
+        );
+      }
+    });
   });
 }

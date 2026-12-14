@@ -91,7 +91,21 @@ void main() {
       expect(
         const SupabaseRuntimeConfig(
           url: 'https://proj.supabase.co',
+          anonKey: 'YOUR_SUPABASE_PUBLISHABLE_KEY_HERE',
+        ).isConfigured,
+        isFalse,
+      );
+      expect(
+        const SupabaseRuntimeConfig(
+          url: 'https://proj.supabase.co',
           anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.test',
+        ).isConfigured,
+        isTrue,
+      );
+      expect(
+        const SupabaseRuntimeConfig(
+          url: 'https://proj.supabase.co',
+          anonKey: 'sb_publishable_demo_public_key',
         ).isConfigured,
         isTrue,
       );

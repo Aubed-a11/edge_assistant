@@ -108,10 +108,19 @@ class EaLocalizationsFr extends EaLocalizations {
   String get actionClose => 'Fermer';
 
   @override
+  String get actionRetry => 'Réessayer';
+
+  @override
+  String get actionClearConversation => 'Effacer la conversation';
+
+  @override
   String get actionWhyLocal => 'Pourquoi local ?';
 
   @override
   String get actionClassifyPhoto => 'Classifier une photo';
+
+  @override
+  String get actionPickGallery => 'Galerie';
 
   @override
   String get actionSyncNow => 'Synchroniser';
@@ -228,6 +237,10 @@ class EaLocalizationsFr extends EaLocalizations {
   String get visionPreferCloudLabel => 'Préférer le cloud (comparaison)';
 
   @override
+  String get visionDemoPortNotice =>
+      'Mode démonstration : branchez packages/engine_tflite pour la classification réelle.';
+
+  @override
   String get settingsModeSection => 'Mode de fonctionnement';
 
   @override
@@ -254,6 +267,13 @@ class EaLocalizationsFr extends EaLocalizations {
 
   @override
   String get settingsSyncSection => 'Mesures et synchronisation';
+
+  @override
+  String get settingsCloudConfigured => 'Proxy cloud : configuré';
+
+  @override
+  String get settingsCloudUnconfigured =>
+      'Proxy cloud : non configuré (config/dev.json)';
 
   @override
   String settingsPendingCountLabel(int count) {

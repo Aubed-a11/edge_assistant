@@ -121,12 +121,24 @@ class MethodChannelVoskClient implements VoskClient {
   final EventChannel _eventChannel;
   Stream<VoskRawEvent>? _sharedEvents;
 
-  /// Resolves `<applicationSupportDirectory>/<dirName>` on disk.
+  /// Resolves `<applicationSupportDirectory>/<dirName>` on disk, falling
+  /// back to `vosk-model-small-fr-0.22` when the default directory is absent.
   static Future<String> resolveDefaultModelPath({
     String dirName = 'vosk-model-small-fr',
   }) async {
     final dir = await getApplicationSupportDirectory();
-    return '${dir.path}/$dirName';
+    final primary = '${dir.path}/$dirName';
+    if (modelDirectoryExists(primary)) {
+      return primary;
+    }
+    const versionedFallback = 'vosk-model-small-fr-0.22';
+    if (dirName != versionedFallback) {
+      final candidate = '${dir.path}/$versionedFallback';
+      if (modelDirectoryExists(candidate)) {
+        return candidate;
+      }
+    }
+    return primary;
   }
 
   /// Checks synchronously whether [path] points to a populated directory.

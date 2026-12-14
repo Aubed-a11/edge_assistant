@@ -16,6 +16,7 @@ class VisionState {
     this.isClassifying = false,
     this.preferCloud = false,
     this.lastLabel,
+    this.lastImage,
     this.failure,
   });
 
@@ -31,6 +32,9 @@ class VisionState {
   /// Most recent image classification result.
   final ImageLabel? lastLabel;
 
+  /// Most recent image passed to classification (for thumbnail preview).
+  final ImageBytes? lastImage;
+
   /// Most recent typed failure, if any.
   final Failure? failure;
 
@@ -40,6 +44,7 @@ class VisionState {
     bool? isClassifying,
     bool? preferCloud,
     ImageLabel? lastLabel,
+    ImageBytes? lastImage,
     Failure? failure,
     bool clearFailure = false,
   }) =>
@@ -48,6 +53,7 @@ class VisionState {
         isClassifying: isClassifying ?? this.isClassifying,
         preferCloud: preferCloud ?? this.preferCloud,
         lastLabel: lastLabel ?? this.lastLabel,
+        lastImage: lastImage ?? this.lastImage,
         failure: clearFailure ? null : (failure ?? this.failure),
       );
 }
@@ -84,13 +90,42 @@ class VisionController extends Notifier<VisionState> {
     state = state.copyWith(preferCloud: value);
   }
 
-  /// Classifies [image] (or a deterministic sample in fake-adapter mode).
-  Future<void> classify([ImageBytes? image]) async {
+  /// Classifies [image], or captures/picks one via [visionImagePickerProvider]
+  /// (falling back to a deterministic sample in fake-adapter mode).
+  Future<void> classify([
+    ImageBytes? image,
+    VisionImageSource source = VisionImageSource.camera,
+  ]) async {
     if (state.isClassifying) return;
     state = state.copyWith(isClassifying: true, clearFailure: true);
 
+    var targetImage = image;
+    if (targetImage == null) {
+      final picker = ref.read(visionImagePickerProvider);
+      if (picker != null) {
+        final pickResult = await picker(source);
+        if (!ref.mounted) return;
+        switch (pickResult) {
+          case Success<ImageBytes?>(value: final picked):
+            if (picked == null) {
+              state = state.copyWith(isClassifying: false);
+              return;
+            }
+            targetImage = picked;
+          case Err<ImageBytes?>(:final failure):
+            state = state.copyWith(
+              isClassifying: false,
+              failure: failure,
+            );
+            return;
+        }
+      } else {
+        targetImage = _samplePhoto;
+      }
+    }
+
     final result = await ref.read(classifyImageProvider).execute(
-          image ?? _samplePhoto,
+          targetImage,
           preferCloud: state.preferCloud,
         );
     if (!ref.mounted) return;
@@ -103,11 +138,13 @@ class VisionController extends Notifier<VisionState> {
           isClassifying: false,
           isModelLoaded: true,
           lastLabel: value,
+          lastImage: targetImage,
           clearFailure: true,
         );
       case Err<ImageLabel>(:final failure):
         state = state.copyWith(
           isClassifying: false,
+          lastImage: targetImage,
           failure: failure,
         );
     }

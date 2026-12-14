@@ -36,6 +36,8 @@ class VisionScreen extends ConsumerWidget {
     final deviceState = ref.watch(deviceStateControllerProvider);
     final config = ref.watch(configControllerProvider);
     final pendingSync = ref.watch(pendingOutboxCountProvider);
+    final hasNativePicker = ref.watch(visionImagePickerProvider) != null;
+    final isDemoVision = ref.watch(isDemoVisionPortProvider);
     final isOffline = deviceState.network == NetworkType.offline;
 
     return EaHaloBackground(
@@ -52,6 +54,27 @@ class VisionScreen extends ConsumerWidget {
                 pendingSyncCount: pendingSync,
                 onOpenSettings: () => unawaited(showSettingsSheet(context)),
               ),
+              if (isDemoVision) ...[
+                const SizedBox(height: EaSpace.s2),
+                EaGlassCard(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: EaSpace.s3,
+                    vertical: EaSpace.s2,
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          l10n.visionDemoPortNotice,
+                          style: textTheme.bodySmall?.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
               if (isOffline) ...[
                 const SizedBox(height: EaSpace.s2),
                 EaGlassCard(
@@ -102,7 +125,10 @@ class VisionScreen extends ConsumerWidget {
                             ),
                           )
                         else if (state.lastLabel != null)
-                          _VisionResultCard(label: state.lastLabel!)
+                          _VisionResultCard(
+                            label: state.lastLabel!,
+                            image: state.lastImage,
+                          )
                         else
                           EaIllustration(
                             asset: EaIllustrationAsset.vision,
@@ -135,12 +161,35 @@ class VisionScreen extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: EaSpace.s3),
-              EaPillButton(
-                label: state.isClassifying
-                    ? l10n.visionLoadingLabel
-                    : l10n.actionClassifyPhoto,
-                icon: Symbols.photo_camera_rounded,
-                onPressed: state.isClassifying ? null : controller.classify,
+              Wrap(
+                spacing: EaSpace.s2,
+                runSpacing: EaSpace.s2,
+                alignment: WrapAlignment.center,
+                children: [
+                  EaPillButton(
+                    label: state.isClassifying
+                        ? l10n.visionLoadingLabel
+                        : l10n.actionClassifyPhoto,
+                    icon: Symbols.photo_camera_rounded,
+                    onPressed: state.isClassifying
+                        ? null
+                        : () => unawaited(controller.classify()),
+                  ),
+                  if (hasNativePicker)
+                    EaPillButton(
+                      label: l10n.actionPickGallery,
+                      icon: Symbols.photo_library_rounded,
+                      variant: EaPillButtonVariant.secondary,
+                      onPressed: state.isClassifying
+                          ? null
+                          : () => unawaited(
+                                controller.classify(
+                                  null,
+                                  VisionImageSource.gallery,
+                                ),
+                              ),
+                    ),
+                ],
               ),
               const SizedBox(height: EaSpace.s4),
               if (state.lastLabel?.serverDurationMs != null) ...[
@@ -164,9 +213,13 @@ class VisionScreen extends ConsumerWidget {
 }
 
 class _VisionResultCard extends StatelessWidget {
-  const new({required this.label});
+  const new({
+    required this.label,
+    this.image,
+  });
 
   final ImageLabel label;
+  final ImageBytes? image;
 
   @override
   Widget build(BuildContext context) {
@@ -174,11 +227,29 @@ class _VisionResultCard extends StatelessWidget {
     final l10n = EaLocalizations.of(context);
     final colors = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
+    final showThumbnail = image != null && image!.bytes.length > 32;
 
     return EaGlassCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (showThumbnail) ...[
+            ClipRRect(
+              borderRadius: BorderRadius.circular(EaRadius.s),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  maxHeight: EaSize.visionThumbnailMaxHeight,
+                ),
+                child: Image.memory(
+                  image!.bytes,
+                  width: double.infinity,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                ),
+              ),
+            ),
+            const SizedBox(height: EaSpace.s3),
+          ],
           Row(
             children: [
               Expanded(

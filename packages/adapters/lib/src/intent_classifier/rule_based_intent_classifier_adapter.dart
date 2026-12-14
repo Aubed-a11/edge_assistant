@@ -11,6 +11,12 @@ class RuleBasedIntentClassifierAdapter implements IntentClassifierPort {
 
   static final RegExp _multiSpace = RegExp(r'\s+');
   static final RegExp _trailingPunct = RegExp(r'[.!?]+$');
+  static final RegExp _leadingArticlePattern = RegExp(
+    r'^(?:le|la|les|l|mon|ma|mes|un|une)\s+',
+  );
+  static final RegExp _trailingPolitePattern = RegExp(
+    r'\s+(?:s il te plait|s il vous plait|stp|svp|merci)$',
+  );
   static final RegExp _openAppPattern = RegExp(
     r"^(?:ouvre|ouvrir|lance|lancer|demarre|demarrer|execute|executer)\s+(?:l[' ]?application\s+|l[' ]?appli\s+)?(.+)$",
   );
@@ -90,7 +96,7 @@ class RuleBasedIntentClassifierAdapter implements IntentClassifierPort {
 
       final openMatch = _openAppPattern.firstMatch(normalized);
       if (openMatch != null) {
-        final appName = (openMatch.group(1) ?? '').trim();
+        final appName = _cleanAppName(openMatch.group(1) ?? '');
         if (appName.isNotEmpty) {
           return Success(
             Intent(
@@ -123,6 +129,16 @@ class RuleBasedIntentClassifierAdapter implements IntentClassifierPort {
         ),
       );
     }
+  }
+
+  String _cleanAppName(String raw) {
+    var result = raw.trim();
+    while (true) {
+      final stripped = result.replaceFirst(_leadingArticlePattern, '').trim();
+      if (stripped == result) break;
+      result = stripped;
+    }
+    return result.replaceFirst(_trailingPolitePattern, '').trim();
   }
 
   bool _looksLikeQuestion(String normalized, String rawTrimmed) {

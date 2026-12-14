@@ -46,6 +46,7 @@ class SettingsSheet extends ConsumerWidget {
     final settingsCtrl = ref.read(settingsControllerProvider.notifier);
     final assistantCtrl = ref.read(assistantControllerProvider.notifier);
     final hasDemoUpdater = ref.watch(demoDeviceStateUpdaterProvider) != null;
+    final hasCloudProxy = ref.watch(cloudLlmPortProvider) != null;
     final bottomInset = MediaQuery.paddingOf(context).bottom;
 
     final lastSyncText = lastSyncAt == null
@@ -173,6 +174,15 @@ class SettingsSheet extends ConsumerWidget {
                   const SizedBox(height: EaSpace.s1),
                   Text(
                     l10n.settingsLastSyncLabel(lastSyncText),
+                    style: textTheme.bodySmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: EaSpace.s1),
+                  Text(
+                    hasCloudProxy
+                        ? l10n.settingsCloudConfigured
+                        : l10n.settingsCloudUnconfigured,
                     style: textTheme.bodySmall?.copyWith(
                       color: colors.onSurfaceVariant,
                     ),

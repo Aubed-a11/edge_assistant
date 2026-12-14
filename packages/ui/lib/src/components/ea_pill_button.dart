@@ -88,9 +88,12 @@ class EaPillButton extends StatelessWidget {
                   ),
                   const SizedBox(width: EaSpace.s2),
                 ],
-                Text(
-                  label,
-                  style: textTheme.labelLarge?.copyWith(color: fgColor),
+                Flexible(
+                  child: Text(
+                    label,
+                    style: textTheme.labelLarge?.copyWith(color: fgColor),
+                    textAlign: TextAlign.center,
+                  ),
                 ),
               ],
             ),

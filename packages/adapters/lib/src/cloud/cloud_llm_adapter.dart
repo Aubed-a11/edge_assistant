@@ -255,14 +255,17 @@ class CloudLlmAdapter implements LlmPort {
         }),
       );
 
+      final headers = <String, String>{
+        'apikey': _config.anonKey,
+        if (!_config.anonKey.startsWith('sb_publishable_'))
+          'authorization': 'Bearer ${_config.anonKey}',
+        'content-type': 'application/json',
+        'accept': 'text/event-stream, application/json',
+      };
+
       final response = await _transport.postStream(
         uri: _config.endpointUri,
-        headers: {
-          'apikey': _config.anonKey,
-          'authorization': 'Bearer ${_config.anonKey}',
-          'content-type': 'application/json',
-          'accept': 'text/event-stream, application/json',
-        },
+        headers: headers,
         bodyBytes: bodyBytes,
         timeout: _config.requestTimeout,
       );
@@ -474,6 +477,18 @@ class CloudLlmAdapter implements LlmPort {
   Future<void> dispose() => _transport.close();
 
   NetworkFailure _mapHttpFailure(int statusCode) {
+    if (statusCode == 404) {
+      return const NetworkFailure(
+        message: 'Fonction proxy cloud introuvable (HTTP 404 — déployer '
+            'llm-proxy sur Supabase).',
+      );
+    }
+    if (statusCode == 503) {
+      return const NetworkFailure(
+        message: 'Serveur LLM cloud non configuré (HTTP 503 — '
+            'CLOUD_LLM_BASE_URL).',
+      );
+    }
     if (statusCode == 429) {
       return const NetworkFailure(
         message: 'Quota requêtes cloud atteint (HTTP 429).',

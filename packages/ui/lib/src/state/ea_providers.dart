@@ -17,6 +17,27 @@ typedef ConfigUpdater = Future<void> Function(Config nextConfig);
 /// Optional demo hook updating [DeviceState] in fake-adapter builds.
 typedef DemoDeviceStateUpdater = Future<void> Function(DeviceState nextState);
 
+/// Optional callback saving exported CSV content to local device storage.
+///
+/// Returns the saved file path or display filename inside [Success].
+typedef CsvFileExporter = Future<Result<String>> Function(String csvContent);
+
+/// Source from which the user selects an image on the Vision screen.
+enum VisionImageSource {
+  /// Captures a new photo via the device camera.
+  camera,
+
+  /// Picks an existing image from the device gallery.
+  gallery,
+}
+
+/// Optional platform callback acquiring real image bytes for Vision.
+///
+/// Returns `Success(null)` when the user cancels capture/selection.
+typedef VisionImagePicker = Future<Result<ImageBytes?>> Function(
+  VisionImageSource source,
+);
+
 /// Lifecycle callbacks invoked around a [BenchmarkRun] series (US-A7 / T3).
 class BenchmarkLifecycleHook {
   /// Creates a [BenchmarkLifecycleHook].
@@ -122,6 +143,20 @@ final Provider<ConfigUpdater?> configUpdaterProvider =
 /// Optional callback allowing demo/test simulation of [DeviceState].
 final Provider<DemoDeviceStateUpdater?> demoDeviceStateUpdaterProvider =
     Provider<DemoDeviceStateUpdater?>((ref) => null);
+
+/// Optional callback saving exported CSV files onto device storage.
+final Provider<CsvFileExporter?> csvFileExporterProvider =
+    Provider<CsvFileExporter?>((ref) => null);
+
+/// Optional native image picker callback for camera & gallery capture.
+final Provider<VisionImagePicker?> visionImagePickerProvider =
+    Provider<VisionImagePicker?>((ref) => null);
+
+/// Whether the Vision screen is currently backed by a demo placeholder port
+/// (`FakeVisionPort` waiting for the user-owned `packages/engine_tflite`).
+final Provider<bool> isDemoVisionPortProvider = Provider<bool>(
+  (ref) => false,
+);
 
 /// Whether measurements for interactive LLM answers are recorded directly by
 /// the `Metered` port decorator (section 3.5) rather than the UI controller.

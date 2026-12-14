@@ -14,8 +14,13 @@ import 'package:edge_assistant/src/decorators/circuit_breaker_llm_port.dart';
 import 'package:edge_assistant/src/decorators/fallback_llm_port.dart';
 import 'package:edge_assistant/src/decorators/metered_llm_port.dart';
 import 'package:edge_assistant/src/decorators/metered_vision_port.dart';
+import 'package:edge_assistant/src/export/local_csv_file_exporter.dart';
+import 'package:edge_assistant/src/intents/native_android_intent_launcher.dart';
 import 'package:edge_assistant/src/scheduling/fifo_model_queue.dart';
 import 'package:edge_assistant/src/sync/background_sync_scheduler.dart';
+import 'package:edge_assistant/src/vision/android_vision_image_picker.dart';
+import 'package:edge_assistant/src/voice/android_speech_to_text_adapter.dart';
+import 'package:edge_assistant/src/voice/fallback_speech_to_text_port.dart';
 import 'package:engine_llamacpp/engine_llamacpp.dart';
 import 'package:engine_vosk/engine_vosk.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -133,28 +138,32 @@ Future<ProviderScope> buildLocalEnginesEdgeAssistantScope({
   OutboxPort? outboxOverride,
   RemoteMeasurementStorePort? remoteStoreOverride,
   BackgroundSyncScheduler? syncSchedulerOverride,
+  CsvFileExporter? csvFileExporterOverride,
+  VisionImagePicker? visionImagePickerOverride,
   FifoModelQueue? modelQueue,
   bool enableBackgroundSync = false,
+  bool enableNativeDeviceBridges = false,
   bool preloadInBackground = true,
 }) async {
   final queue = modelQueue ?? FifoModelQueue();
   final baseDeviceState = deviceStateOverride ?? AndroidDeviceStateAdapter();
-
-  final stateRes = await baseDeviceState.current();
-  final freeRamMb = stateRes.valueOrNull?.freeRamMb ?? 4096;
-  final initialConfig = HardwareProfileSelector.select(
-    freeRamMb: freeRamMb,
-    processorCount: Platform.numberOfProcessors,
-  );
-
-  final localConfigAdapter = LocalConfigAdapter(initialConfig: initialConfig);
-  final effectiveConfig = configOverride ?? localConfigAdapter;
 
   final db = databaseOverride ?? EdgeAssistantDatabase.forTesting();
   final cache = cacheOverride ?? DriftCacheAdapter(db);
   final metrics = metricsOverride ?? DriftMetricsAdapter(db);
   final outbox = outboxOverride ?? DriftOutboxAdapter(db);
   final runStore = DriftBenchmarkRunStore(db);
+
+  final stateRes = await baseDeviceState.current();
+  final freeRamMb = stateRes.valueOrNull?.freeRamMb ?? 4096;
+  final hardwareConfig = HardwareProfileSelector.select(
+    freeRamMb: freeRamMb,
+    processorCount: Platform.numberOfProcessors,
+  );
+  final initialConfig = await runStore.readUserConfig(hardwareConfig);
+
+  final localConfigAdapter = LocalConfigAdapter(initialConfig: initialConfig);
+  final effectiveConfig = configOverride ?? localConfigAdapter;
 
   final supabaseCfg = SupabaseRuntimeConfig.fromEnvironment();
   final remoteStore =
@@ -171,7 +180,11 @@ Future<ProviderScope> buildLocalEnginesEdgeAssistantScope({
           ? BackgroundSyncScheduler(runStore: runStore)
           : null);
   if (enableBackgroundSync && syncScheduler != null) {
-    await syncScheduler.initialize();
+    try {
+      await syncScheduler.initialize();
+    } on Object {
+      // Background sync registration must never block foreground launch.
+    }
   }
 
   var benchmarkActive = false;
@@ -254,10 +267,26 @@ Future<ProviderScope> buildLocalEnginesEdgeAssistantScope({
           shouldSkipRecord: () => benchmarkActive,
         );
 
-  final stt = speechToTextOverride ?? VoskSpeechToTextAdapter();
+  final voskStt = speechToTextOverride == null
+      ? VoskSpeechToTextAdapter()
+      : null;
+  final stt =
+      speechToTextOverride ??
+      (enableNativeDeviceBridges
+          ? FallbackSpeechToTextPort(
+              primary: voskStt!,
+              fallback: AndroidSpeechToTextAdapter(),
+            )
+          : voskStt!);
   final intentClassifier =
       intentClassifierOverride ?? const RuleBasedIntentClassifierAdapter();
-  final phoneAction = phoneActionOverride ?? AndroidPhoneActionAdapter();
+  final phoneAction =
+      phoneActionOverride ??
+      AndroidPhoneActionAdapter(
+        launcher: enableNativeDeviceBridges
+            ? const NativeAndroidIntentLauncher()
+            : null,
+      );
   final tts = ttsOverride ?? FlutterTtsAdapter();
 
   // Point de branchement utilisateur (I3) : remplacer FakeVisionPort par
@@ -280,8 +309,8 @@ Future<ProviderScope> buildLocalEnginesEdgeAssistantScope({
       unawaited(meteredCloud.preload());
     }
     unawaited(meteredVision.preload());
-    if (stt is VoskSpeechToTextAdapter) {
-      unawaited(stt.preload());
+    if (voskStt != null) {
+      unawaited(voskStt.preload());
     }
   }
 
@@ -294,6 +323,7 @@ Future<ProviderScope> buildLocalEnginesEdgeAssistantScope({
       phoneActionPortProvider.overrideWithValue(phoneAction),
       textToSpeechPortProvider.overrideWithValue(tts),
       visionPortProvider.overrideWithValue(meteredVision),
+      isDemoVisionPortProvider.overrideWithValue(visionPortOverride == null),
       cloudVisionPortProvider.overrideWithValue(cloudVisionOverride),
       metricsPortProvider.overrideWithValue(metrics),
       outboxPortProvider.overrideWithValue(outbox),
@@ -326,11 +356,26 @@ Future<ProviderScope> buildLocalEnginesEdgeAssistantScope({
           },
         ),
       ),
+      csvFileExporterProvider.overrideWithValue(
+        csvFileExporterOverride ??
+            (enableNativeDeviceBridges
+                ? const LocalCsvFileExporter().save
+                : null),
+      ),
+      visionImagePickerProvider.overrideWithValue(
+        visionImagePickerOverride ??
+            (enableNativeDeviceBridges
+                ? const AndroidVisionImagePicker().pick
+                : null),
+      ),
       configUpdaterProvider.overrideWithValue(
         configUpdaterOverride ??
             (configOverride == null
                 ? (next) async {
-                    await localConfigAdapter.update(next);
+                    final res = await localConfigAdapter.update(next);
+                    if (res.isSuccess) {
+                      await runStore.writeUserConfig(next);
+                    }
                   }
                 : null),
       ),

@@ -101,6 +101,7 @@ class AssistantState {
     this.isBenchmarkRunning = false,
     this.activeProvenance = Provenance.local,
     this.statusBanner,
+    this.modelLoadError,
   });
 
   /// Chronological conversation entries.
@@ -127,6 +128,9 @@ class AssistantState {
   /// Optional transient status notice (e.g. benchmark finished).
   final String? statusBanner;
 
+  /// Error message when local LLM preloading failed (e.g. missing GGUF file).
+  final String? modelLoadError;
+
   /// Returns a copy with overridden fields.
   AssistantState copyWith({
     List<ConversationEntry>? entries,
@@ -138,6 +142,8 @@ class AssistantState {
     Provenance? activeProvenance,
     String? statusBanner,
     bool clearBanner = false,
+    String? modelLoadError,
+    bool clearModelLoadError = false,
   }) =>
       AssistantState(
         entries: entries ?? this.entries,
@@ -148,6 +154,9 @@ class AssistantState {
         isBenchmarkRunning: isBenchmarkRunning ?? this.isBenchmarkRunning,
         activeProvenance: activeProvenance ?? this.activeProvenance,
         statusBanner: clearBanner ? null : (statusBanner ?? this.statusBanner),
+        modelLoadError: clearModelLoadError
+            ? null
+            : (modelLoadError ?? this.modelLoadError),
       );
 }
 
@@ -159,10 +168,24 @@ class AssistantController extends Notifier<AssistantState> {
   @override
   AssistantState build() {
     final localLlm = ref.watch(localLlmPortProvider);
-    final config = ref.watch(configControllerProvider);
-    ref.onDispose(() {
-      _activeToken?.cancel();
-    });
+    final initialMode = ref.read(configControllerProvider).mode;
+    ref
+      ..listen<AppMode>(
+        configControllerProvider.select((c) => c.mode),
+        (_, nextMode) {
+          if (state.phase == EaOrbPhase.idle ||
+              state.phase == EaOrbPhase.testMode) {
+            state = state.copyWith(
+              phase: nextMode == AppMode.test
+                  ? EaOrbPhase.testMode
+                  : EaOrbPhase.idle,
+            );
+          }
+        },
+      )
+      ..onDispose(() {
+        _activeToken?.cancel();
+      });
 
     final loaded = localLlm.isLoaded;
     if (!loaded) {
@@ -171,7 +194,7 @@ class AssistantController extends Notifier<AssistantState> {
     return AssistantState(
       isModelLoaded: loaded,
       phase:
-          config.mode == AppMode.test ? EaOrbPhase.testMode : EaOrbPhase.idle,
+          initialMode == AppMode.test ? EaOrbPhase.testMode : EaOrbPhase.idle,
     );
   }
 
@@ -186,22 +209,44 @@ class AssistantController extends Notifier<AssistantState> {
   Future<void> preloadModel() async {
     final localLlm = ref.read(localLlmPortProvider);
     if (localLlm.isLoaded) {
-      state = state.copyWith(isModelLoaded: true, isPreloadingModel: false);
+      state = state.copyWith(
+        isModelLoaded: true,
+        isPreloadingModel: false,
+        clearModelLoadError: true,
+      );
       return;
     }
-    state = state.copyWith(isPreloadingModel: true);
+    state = state.copyWith(
+      isPreloadingModel: true,
+      clearModelLoadError: true,
+    );
     final result = await localLlm.preload();
     if (!ref.mounted) return;
     state = switch (result) {
       Success<void>() => state.copyWith(
           isModelLoaded: true,
           isPreloadingModel: false,
+          clearModelLoadError: true,
         ),
-      Err<void>() => state.copyWith(
+      Err<void>(:final failure) => state.copyWith(
           isModelLoaded: false,
           isPreloadingModel: false,
+          modelLoadError: failure.message,
         ),
     };
+  }
+
+  /// Clears conversation entries and cancels any active generation or speech.
+  void clearConversation() {
+    _activeToken?.cancel();
+    _activeToken = null;
+    unawaited(ref.read(textToSpeechPortProvider).stop());
+    state = state.copyWith(
+      entries: const [],
+      liveTranscript: '',
+      phase: _idlePhaseForConfig(),
+      clearBanner: true,
+    );
   }
 
   /// Submits typed text: executes an allowlisted command or asks the LLM.

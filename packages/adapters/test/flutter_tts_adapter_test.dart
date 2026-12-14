@@ -106,5 +106,37 @@ void main() {
         isA<InferenceFailure>(),
       );
     });
+
+    test('degrades to non-blocking mode after first completion timeout',
+        () async {
+      final engine = _HangingWhenAwaitingTtsEngine();
+      final adapter = FlutterTtsAdapter(
+        engine: engine,
+        speakTimeout: const Duration(milliseconds: 20),
+      );
+
+      final first = await adapter.speak('Phrase bloquée.');
+      expect(first.failureOrNull, isA<InferenceFailure>());
+      expect(adapter.isCompletionDegraded, isTrue);
+
+      // Wait briefly for the async degradation microtask to disable completion.
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      expect(engine.awaitedCompletion, isFalse);
+
+      final second = await adapter.speak('Phrase suivante fluide.');
+      expect(second.isSuccess, isTrue);
+      expect(engine.spoken, contains('Phrase suivante fluide.'));
+    });
   });
+}
+
+class _HangingWhenAwaitingTtsEngine extends _FakeTtsEngine {
+  @override
+  Future<void> speak(String text) {
+    if (awaitedCompletion ?? true) {
+      return Future<void>.delayed(const Duration(seconds: 5));
+    }
+    spoken.add(text);
+    return Future<void>.value();
+  }
 }

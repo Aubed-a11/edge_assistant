@@ -277,6 +277,18 @@ abstract class EaLocalizations {
   /// **'Fermer'**
   String get actionClose;
 
+  /// No description provided for @actionRetry.
+  ///
+  /// In fr, this message translates to:
+  /// **'Réessayer'**
+  String get actionRetry;
+
+  /// No description provided for @actionClearConversation.
+  ///
+  /// In fr, this message translates to:
+  /// **'Effacer la conversation'**
+  String get actionClearConversation;
+
   /// No description provided for @actionWhyLocal.
   ///
   /// In fr, this message translates to:
@@ -288,6 +300,12 @@ abstract class EaLocalizations {
   /// In fr, this message translates to:
   /// **'Classifier une photo'**
   String get actionClassifyPhoto;
+
+  /// No description provided for @actionPickGallery.
+  ///
+  /// In fr, this message translates to:
+  /// **'Galerie'**
+  String get actionPickGallery;
 
   /// No description provided for @actionSyncNow.
   ///
@@ -511,6 +529,12 @@ abstract class EaLocalizations {
   /// **'Préférer le cloud (comparaison)'**
   String get visionPreferCloudLabel;
 
+  /// No description provided for @visionDemoPortNotice.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mode démonstration : branchez packages/engine_tflite pour la classification réelle.'**
+  String get visionDemoPortNotice;
+
   /// No description provided for @settingsModeSection.
   ///
   /// In fr, this message translates to:
@@ -558,6 +582,18 @@ abstract class EaLocalizations {
   /// In fr, this message translates to:
   /// **'Mesures et synchronisation'**
   String get settingsSyncSection;
+
+  /// No description provided for @settingsCloudConfigured.
+  ///
+  /// In fr, this message translates to:
+  /// **'Proxy cloud : configuré'**
+  String get settingsCloudConfigured;
+
+  /// No description provided for @settingsCloudUnconfigured.
+  ///
+  /// In fr, this message translates to:
+  /// **'Proxy cloud : non configuré (config/dev.json)'**
+  String get settingsCloudUnconfigured;
 
   /// No description provided for @settingsPendingCountLabel.
   ///

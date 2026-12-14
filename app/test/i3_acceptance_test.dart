@@ -339,19 +339,25 @@ void main() {
     await tester.pump();
 
     // 1. Voice command: openApp (WhatsApp)
-    final sw = Stopwatch()..start();
     await tester.tap(find.byType(EaVoiceOrb));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 30));
     await tester.pump();
-    sw.stop();
 
     expect(llama.generateCalls, equals(0));
     expect(launcher.calls, hasLength(1));
     expect(launcher.calls.first.$1, equals('android.intent.action.MAIN'));
     expect(launcher.calls.first.$2, equals('com.whatsapp'));
     expect(find.textContaining('Ouverture de whatsapp.'), findsOneWidget);
-    expect(sw.elapsedMilliseconds, lessThan(200));
+
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(EdgeAssistantApp)),
+    );
+    final cmdEntry = container
+        .read(assistantControllerProvider)
+        .entries
+        .lastWhere((e) => e.kind == AssistantEntryKind.commandResult);
+    expect(cmdEntry.actionResult?.durationMs, lessThan(200));
 
     // 2. Non-allowlisted app returns clear failure notice without calling LLM.
     await tester.enterText(find.byType(TextField), 'Ouvre AppInconnue');

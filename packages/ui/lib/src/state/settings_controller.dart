@@ -1,8 +1,11 @@
 /// Riverpod controller handling settings updates, sync, and CSV export.
 library;
 
+import 'dart:async';
+
 import 'package:application/application.dart';
 import 'package:domain/domain.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ui/src/state/assistant_controller.dart';
 import 'package:ui/src/state/ea_providers.dart';
@@ -14,6 +17,7 @@ class SettingsState {
     this.isSyncing = false,
     this.feedbackMessage,
     this.exportedCsv,
+    this.exportedFilePath,
   });
 
   /// Whether an outbox synchronization is currently running.
@@ -25,11 +29,15 @@ class SettingsState {
   /// Latest CSV export string generated as fallback.
   final String? exportedCsv;
 
+  /// Optional file path where the latest CSV export was written on disk.
+  final String? exportedFilePath;
+
   /// Returns a copy with overridden fields.
   SettingsState copyWith({
     bool? isSyncing,
     String? feedbackMessage,
     String? exportedCsv,
+    String? exportedFilePath,
     bool clearFeedback = false,
   }) =>
       SettingsState(
@@ -38,6 +46,7 @@ class SettingsState {
             ? null
             : (feedbackMessage ?? this.feedbackMessage),
         exportedCsv: exportedCsv ?? this.exportedCsv,
+        exportedFilePath: exportedFilePath ?? this.exportedFilePath,
       );
 }
 
@@ -129,7 +138,8 @@ class SettingsController extends Notifier<SettingsState> {
     }
   }
 
-  /// Exports recorded measurements as CSV for offline fallback inspection.
+  /// Exports recorded measurements as CSV, copying to clipboard and saving
+  /// to local storage when [csvFileExporterProvider] is configured.
   Future<void> exportCsv() async {
     final res = await ref.read(metricsPortProvider).exportCsv();
     if (!ref.mounted) return;
@@ -138,12 +148,36 @@ class SettingsController extends Notifier<SettingsState> {
       case Success<String>(:final value):
         final lines =
             value.split('\n').where((l) => l.trim().isNotEmpty).length;
+        unawaited(_copyToClipboardQuietly(value));
+
+        String? savedPath;
+        final exporter = ref.read(csvFileExporterProvider);
+        if (exporter != null) {
+          final fileRes = await exporter(value);
+          if (!ref.mounted) return;
+          if (fileRes case Success<String>(value: final path)) {
+            savedPath = path;
+          }
+        }
+
+        final suffix = savedPath == null
+            ? ' (copié).'
+            : ' · enregistré : $savedPath';
         state = state.copyWith(
           exportedCsv: value,
-          feedbackMessage: 'Export CSV prêt ($lines lignes).',
+          exportedFilePath: savedPath,
+          feedbackMessage: 'Export CSV prêt ($lines lignes)$suffix',
         );
       case Err<String>(:final failure):
         state = state.copyWith(feedbackMessage: failure.message);
+    }
+  }
+
+  Future<void> _copyToClipboardQuietly(String text) async {
+    try {
+      await Clipboard.setData(ClipboardData(text: text));
+    } on Object {
+      // Headless test environments may omit clipboard platform channels.
     }
   }
 }

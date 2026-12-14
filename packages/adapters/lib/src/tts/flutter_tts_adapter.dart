@@ -1,6 +1,8 @@
 /// Native Android sentence-by-sentence TTS adapter (`TextToSpeechPort`).
 library;
 
+import 'dart:async';
+
 import 'package:domain/domain.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_tts/flutter_tts.dart';
@@ -61,6 +63,8 @@ class FlutterTtsAdapter implements TextToSpeechPort {
     this.language = 'fr-FR',
     this.speechRate = 0.5,
     this.pitch = 1.0,
+    this.configTimeout = const Duration(seconds: 5),
+    this.speakTimeout = const Duration(seconds: 8),
   }) : _engine = engine ?? DefaultFlutterTtsEngine();
 
   final TtsEngine _engine;
@@ -74,15 +78,35 @@ class FlutterTtsAdapter implements TextToSpeechPort {
   /// Pitch multiplier passed to native TTS.
   final double pitch;
 
+  /// Bounded timeout waiting for native TTS initialization calls.
+  final Duration configTimeout;
+
+  /// Bounded timeout waiting for a single spoken sentence to complete.
+  final Duration speakTimeout;
+
   bool _configured = false;
+  bool _awaitCompletion = true;
+
+  /// Whether native TTS completion callbacks timed out and the adapter
+  /// switched to non-blocking playback to avoid stalling the voice pipeline.
+  bool get isCompletionDegraded => !_awaitCompletion;
 
   Future<void> _ensureConfigured() async {
     if (_configured) return;
-    await _engine.setLanguage(language);
-    await _engine.setSpeechRate(speechRate);
-    await _engine.setPitch(pitch);
-    await _engine.awaitSpeakCompletion(true);
+    await _engine.setLanguage(language).timeout(configTimeout);
+    await _engine.setSpeechRate(speechRate).timeout(configTimeout);
+    await _engine.setPitch(pitch).timeout(configTimeout);
+    await _engine.awaitSpeakCompletion(_awaitCompletion).timeout(configTimeout);
     _configured = true;
+  }
+
+  Future<void> _degradeToNonBlocking() async {
+    try {
+      await _engine.awaitSpeakCompletion(false).timeout(configTimeout);
+    } on Object {
+      // Best-effort degradation only.
+    }
+    await stop();
   }
 
   @override
@@ -93,8 +117,21 @@ class FlutterTtsAdapter implements TextToSpeechPort {
     }
     try {
       await _ensureConfigured();
-      await _engine.speak(trimmed);
+      await _engine.speak(trimmed).timeout(speakTimeout);
       return const Success(null);
+    } on TimeoutException catch (error) {
+      if (_awaitCompletion) {
+        _awaitCompletion = false;
+        unawaited(_degradeToNonBlocking());
+      } else {
+        unawaited(stop());
+      }
+      return Err(
+        InferenceFailure(
+          message: 'Délai synthèse vocale dépassé.',
+          cause: error,
+        ),
+      );
     } on PlatformException catch (error) {
       return Err(
         InferenceFailure(
@@ -115,7 +152,7 @@ class FlutterTtsAdapter implements TextToSpeechPort {
   @override
   Future<Result<void>> stop() async {
     try {
-      await _engine.stop();
+      await _engine.stop().timeout(configTimeout);
       return const Success(null);
     } on PlatformException catch (error) {
       return Err(

@@ -101,6 +101,36 @@ void main() {
       );
     });
 
+    test('openApp supports French aliases and camera STILL_IMAGE_CAMERA action',
+        () async {
+      final launcher = _FakeIntentLauncher();
+      final adapter = AndroidPhoneActionAdapter(launcher: launcher);
+
+      final reglages = await adapter.execute(
+        const Command(
+          type: CommandType.openApp,
+          rawText: 'Ouvre les réglages',
+          parameters: {'appName': 'réglages'},
+        ),
+      );
+      expect(reglages.isSuccess, isTrue);
+      expect(launcher.launches.last.package, equals('com.android.settings'));
+
+      final camera = await adapter.execute(
+        const Command(
+          type: CommandType.openApp,
+          rawText: "Ouvre l'appareil photo",
+          parameters: {'appName': 'appareil photo'},
+        ),
+      );
+      expect(camera.isSuccess, isTrue);
+      expect(
+        launcher.launches.last.action,
+        equals(AndroidPhoneActionAdapter.cameraAction),
+      );
+      expect(launcher.launches.last.package, isNull);
+    });
+
     test('openApp rejects missing name or unallowlisted app cleanly', () async {
       final adapter = AndroidPhoneActionAdapter(
         launcher: _FakeIntentLauncher(),

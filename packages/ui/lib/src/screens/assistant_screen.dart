@@ -33,11 +33,23 @@ class AssistantScreen extends ConsumerStatefulWidget {
 
 class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   final TextEditingController _inputController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
 
   @override
   void dispose() {
     _inputController.dispose();
+    _scrollController.dispose();
     super.dispose();
+  }
+
+  void _scrollToBottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scrollController.hasClients) return;
+      final target = _scrollController.position.maxScrollExtent;
+      if (target > _scrollController.offset) {
+        _scrollController.jumpTo(target);
+      }
+    });
   }
 
   void _sendInput() {
@@ -57,6 +69,18 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     final deviceState = ref.watch(deviceStateControllerProvider);
     final config = ref.watch(configControllerProvider);
     final pendingSync = ref.watch(pendingOutboxCountProvider);
+
+    ref.listen<AssistantState>(assistantControllerProvider, (previous, next) {
+      final prevLen = previous?.entries.length ?? 0;
+      final nextLen = next.entries.length;
+      final prevLastText =
+          prevLen > 0 ? previous!.entries.last.text.length : 0;
+      final nextLastText = nextLen > 0 ? next.entries.last.text.length : 0;
+      if (nextLen > prevLen ||
+          (nextLen > 0 && nextLen == prevLen && nextLastText > prevLastText)) {
+        _scrollToBottom();
+      }
+    });
 
     final isBusy =
         state.phase == EaOrbPhase.generating ||
@@ -85,10 +109,49 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                   ),
                   child: Row(
                     children: [
-                      EaStatusBadge(
-                        kind: EaStatusKind.warning,
-                        label: l10n.statusModelLoading,
+                      Expanded(
+                        child: EaStatusBadge(
+                          kind: state.modelLoadError != null &&
+                                  !state.isPreloadingModel
+                              ? EaStatusKind.error
+                              : EaStatusKind.warning,
+                          label: state.modelLoadError != null &&
+                                  !state.isPreloadingModel
+                              ? state.modelLoadError!
+                              : l10n.statusModelLoading,
+                        ),
                       ),
+                      if (state.modelLoadError != null &&
+                          !state.isPreloadingModel) ...[
+                        const SizedBox(width: EaSpace.s2),
+                        Semantics(
+                          button: true,
+                          label: l10n.actionRetry,
+                          child: InkWell(
+                            onTap: () => unawaited(controller.preloadModel()),
+                            borderRadius: BorderRadius.circular(EaRadius.pill),
+                            splashFactory: InkRipple.splashFactory,
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(
+                                minHeight: EaSize.touch,
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: EaSpace.s2,
+                                ),
+                                child: Center(
+                                  child: Text(
+                                    l10n.actionRetry,
+                                    style: textTheme.labelLarge?.copyWith(
+                                      color: colors.primary,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -125,9 +188,11 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                   ),
                   child: Row(
                     children: [
-                      EaStatusBadge(
-                        kind: EaStatusKind.success,
-                        label: state.statusBanner!,
+                      Expanded(
+                        child: EaStatusBadge(
+                          kind: EaStatusKind.success,
+                          label: state.statusBanner!,
+                        ),
                       ),
                     ],
                   ),
@@ -140,6 +205,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                         onQuickPrompt: controller.submitText,
                       )
                     : ListView.separated(
+                        controller: _scrollController,
                         itemCount: state.entries.length,
                         separatorBuilder: (_, _) =>
                             const SizedBox(height: EaSpace.s3),
@@ -200,6 +266,14 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                     semanticLabel: l10n.actionSend,
                     onTap: isBusy ? null : _sendInput,
                   ),
+                  if (state.entries.isNotEmpty && !isBusy) ...[
+                    const SizedBox(width: EaSpace.s2),
+                    EaIconTile(
+                      icon: Symbols.delete_sweep_rounded,
+                      semanticLabel: l10n.actionClearConversation,
+                      onTap: controller.clearConversation,
+                    ),
+                  ],
                 ],
               ),
               const SizedBox(height: EaSpace.s3),
@@ -262,22 +336,38 @@ class _EmptyAssistantView extends StatelessWidget {
               alignment: WrapAlignment.center,
               children: [
                 for (final prompt in prompts)
-                  InkWell(
-                    onTap: () => onQuickPrompt(prompt),
-                    borderRadius: BorderRadius.circular(EaRadius.pill),
-                    splashFactory: InkRipple.splashFactory,
-                    child: Container(
-                      height: EaSize.tagHeight,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: EaSpace.s3,
-                      ),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(EaRadius.pill),
-                        border: Border.all(color: colors.outline),
-                      ),
-                      child: Center(
-                        widthFactor: 1,
-                        child: Text(prompt, style: textTheme.labelMedium),
+                  Semantics(
+                    button: true,
+                    label: prompt,
+                    child: InkWell(
+                      onTap: () => onQuickPrompt(prompt),
+                      borderRadius: BorderRadius.circular(EaRadius.pill),
+                      splashFactory: InkRipple.splashFactory,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(
+                          minHeight: EaSize.touch,
+                        ),
+                        child: Center(
+                          widthFactor: 1,
+                          child: Container(
+                            height: EaSize.tagHeight,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: EaSpace.s3,
+                            ),
+                            decoration: BoxDecoration(
+                              borderRadius:
+                                  BorderRadius.circular(EaRadius.pill),
+                              border: Border.all(color: colors.outline),
+                            ),
+                            child: Center(
+                              widthFactor: 1,
+                              child: Text(
+                                prompt,
+                                style: textTheme.labelMedium,
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -349,36 +439,46 @@ class _EntryBubble extends StatelessWidget {
                     ),
                   if (isPrivacy) const EaPrivacyBadge(),
                   if (answer != null)
-                    InkWell(
-                      onTap: () => unawaited(
-                        showWhyLocalSheet(context, answer: answer),
-                      ),
-                      borderRadius: BorderRadius.circular(EaRadius.pill),
-                      splashFactory: InkRipple.splashFactory,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: EaSpace.s2,
-                          vertical: EaSpace.s1,
+                    Semantics(
+                      button: true,
+                      label: l10n.actionWhyLocal,
+                      child: InkWell(
+                        onTap: () => unawaited(
+                          showWhyLocalSheet(context, answer: answer),
                         ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Symbols.info_rounded,
-                              size: EaSize.iconS,
-                              color: colors.onSurfaceVariant,
-                              weight: 300,
-                              grade: -25,
-                              fill: 0,
+                        borderRadius: BorderRadius.circular(EaRadius.pill),
+                        splashFactory: InkRipple.splashFactory,
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(
+                            minHeight: EaSize.touch,
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: EaSpace.s2,
                             ),
-                            const SizedBox(width: EaSpace.s1),
-                            Text(
-                              l10n.actionWhyLocal,
-                              style: textTheme.bodySmall?.copyWith(
-                                color: colors.onSurfaceVariant,
-                              ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Symbols.info_rounded,
+                                  size: EaSize.iconS,
+                                  color: colors.onSurfaceVariant,
+                                  weight: 300,
+                                  grade: -25,
+                                  fill: 0,
+                                ),
+                                const SizedBox(width: EaSpace.s1),
+                                Flexible(
+                                  child: Text(
+                                    l10n.actionWhyLocal,
+                                    style: textTheme.bodySmall?.copyWith(
+                                      color: colors.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
-                          ],
+                          ),
                         ),
                       ),
                     ),

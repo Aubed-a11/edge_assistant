@@ -278,6 +278,9 @@ abstract final class EaSize {
 
   /// 36 dp bottom-sheet drag handle width.
   static const double sheetHandleWidth = 36;
+
+  /// 160 dp max height for the captured photo preview thumbnail in Vision.
+  static const double visionThumbnailMaxHeight = 160;
 }
 
 /// Opacity and static halo alpha tokens.

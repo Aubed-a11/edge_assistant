@@ -38,8 +38,11 @@
   "actionCancel": "Annuler",
   "actionSend": "Envoyer",
   "actionClose": "Fermer",
+  "actionRetry": "Réessayer",
+  "actionClearConversation": "Effacer la conversation",
   "actionWhyLocal": "Pourquoi local ?",
   "actionClassifyPhoto": "Classifier une photo",
+  "actionPickGallery": "Galerie",
   "actionSyncNow": "Synchroniser",
   "actionExportCsv": "Exporter CSV",
   "actionRunBenchmark": "Lancer une série test",
@@ -77,6 +80,7 @@
   "visionModelLabel": "Modèle",
   "visionOfflineNotice": "Hors ligne : classification exécutée sur le téléphone.",
   "visionPreferCloudLabel": "Préférer le cloud (comparaison)",
+  "visionDemoPortNotice": "Mode démonstration : branchez packages/engine_tflite pour la classification réelle.",
   "settingsModeSection": "Mode de fonctionnement",
   "settingsTestModeSwitch": "Mode test (local + cloud)",
   "settingsTestModeSubtitle": "Fige la sphère et compare local et cloud sur un jeu fixe.",
@@ -92,6 +96,8 @@
   "settingsReduceMotionSwitch": "Réduire les animations",
   "settingsReduceMotionSubtitle": "Désactive les transitions et rend la sphère statique.",
   "settingsSyncSection": "Mesures et synchronisation",
+  "settingsCloudConfigured": "Proxy cloud : configuré",
+  "settingsCloudUnconfigured": "Proxy cloud : non configuré (config/dev.json)",
   "settingsPendingCountLabel": "En attente d'envoi : {count}",
   "@settingsPendingCountLabel": {
     "placeholders": {
