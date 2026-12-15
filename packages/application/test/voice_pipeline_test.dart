@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:application/application.dart';
 import 'package:domain/domain.dart';
 import 'package:domain/fakes.dart';
@@ -106,6 +108,49 @@ void main() {
       );
     });
 
+    test('TTS playback never blocks the LLM token stream', () async {
+      final gate = Completer<void>();
+      final tts = _GatedTextToSpeechPort(gate.future);
+      final configPort = FakeConfigPort();
+      final classifier = FakeIntentClassifierPort();
+      final pipeline = VoicePipeline(
+        speechToText: FakeSpeechToTextPort(
+          scriptedTranscripts: const [
+            Transcript(text: "C'est quoi l'edge ?", isFinal: true),
+          ],
+        ),
+        intentClassifier: classifier,
+        executeCommand: ExecuteCommand(
+          classifier: classifier,
+          phoneAction: FakePhoneActionPort(),
+        ),
+        askQuestion: AskQuestion(
+          localLlm: FakeLlmPort(tokens: const ['Un. ', 'Deux. ', 'Trois.']),
+          router: RequestRouter(
+            privacyPolicy: const PrivacyPolicy(),
+            configPort: configPort,
+            deviceStatePort: FakeDeviceStatePort(),
+          ),
+          configPort: configPort,
+        ),
+        textToSpeech: tts,
+      );
+
+      final events = <VoicePipelineEvent>[];
+      final done = pipeline.run().forEach(events.add);
+      await pumpEventQueue();
+
+      expect(events.whereType<VoiceAnswerToken>(), hasLength(3));
+      expect(events.whereType<VoiceQuestionFinished>(), isEmpty);
+
+      gate.complete();
+      await done;
+
+      expect(tts.spokenSentences, equals(['Un.', 'Deux.', 'Trois.']));
+      expect(events.whereType<VoiceSentenceSpoken>(), hasLength(3));
+      expect(events.last, isA<VoiceQuestionFinished>());
+    });
+
     test('US-A6: cancel stops STT, LLM generation, and TTS playback', () async {
       final stt = FakeSpeechToTextPort(
         scriptedTranscripts: const [
@@ -210,4 +255,24 @@ void main() {
       );
     });
   });
+}
+
+/// TTS fake whose playback stays pending until [_gate] completes.
+class _GatedTextToSpeechPort implements TextToSpeechPort {
+  new(this._gate);
+
+  final Future<void> _gate;
+
+  /// Sentences whose playback completed, in order.
+  final List<String> spokenSentences = [];
+
+  @override
+  Future<Result<void>> speak(String sentence) async {
+    await _gate;
+    spokenSentences.add(sentence);
+    return const Success(null);
+  }
+
+  @override
+  Future<Result<void>> stop() async => const Success(null);
 }
