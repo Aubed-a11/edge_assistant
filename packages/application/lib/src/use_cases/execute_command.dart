@@ -36,6 +36,19 @@ class ExecuteCommand {
       return Err(failure);
     }
     final intent = (intentResult as Success<Intent?>).value;
+    return executeIntent(intent, text: trimmed);
+  }
+
+  /// Executes an [intent] already produced by the classifier for [text].
+  ///
+  /// Callers that classify first, to choose between a command and a
+  /// question, use this to avoid running the classifier a second time.
+  /// The allowlist is enforced exactly as in [execute].
+  Future<Result<ActionResult>> executeIntent(
+    Intent? intent, {
+    required String text,
+  }) async {
+    final trimmed = text.trim();
     final command = intent?.command;
 
     if (intent == null ||

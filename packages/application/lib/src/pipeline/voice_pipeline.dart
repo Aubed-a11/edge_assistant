@@ -184,7 +184,10 @@ class VoicePipeline {
     if (intent != null &&
         intent.kind == IntentKind.command &&
         intent.command != null) {
-      final actionResult = await _executeCommand.execute(trimmed);
+      final actionResult = await _executeCommand.executeIntent(
+        intent,
+        text: trimmed,
+      );
       switch (actionResult) {
         case Success<ActionResult>(:final value):
           yield VoiceCommandExecuted(value);

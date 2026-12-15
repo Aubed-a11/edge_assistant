@@ -464,7 +464,7 @@ class AssistantController extends Notifier<AssistantState> {
     if (intent != null &&
         intent.kind == IntentKind.command &&
         intent.command != null) {
-      await _executeDirectCommand(trimmed);
+      await _executeDirectCommand(trimmed, intent);
       _scheduleWakeWordResume();
       return;
     }
@@ -674,8 +674,10 @@ class AssistantController extends Notifier<AssistantState> {
     }
   }
 
-  Future<void> _executeDirectCommand(String text) async {
-    final res = await ref.read(executeCommandProvider).execute(text);
+  Future<void> _executeDirectCommand(String text, Intent intent) async {
+    final res = await ref
+        .read(executeCommandProvider)
+        .executeIntent(intent, text: text);
     if (!ref.mounted) return;
 
     switch (res) {
