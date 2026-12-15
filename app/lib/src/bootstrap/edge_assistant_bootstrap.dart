@@ -22,6 +22,7 @@ import 'package:edge_assistant/src/vision/android_vision_image_picker.dart';
 import 'package:edge_assistant/src/voice/android_speech_to_text_adapter.dart';
 import 'package:edge_assistant/src/voice/fallback_speech_to_text_port.dart';
 import 'package:engine_llamacpp/engine_llamacpp.dart';
+import 'package:engine_tflite/engine_tflite.dart';
 import 'package:engine_vosk/engine_vosk.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -124,6 +125,7 @@ Future<ProviderScope> buildLocalEnginesEdgeAssistantScope({
   CloudHttpTransport? cloudTransportOverride,
   CircuitBreakerLlmPort? circuitBreakerOverride,
   SpeechToTextPort? speechToTextOverride,
+  WakeWordPort? wakeWordOverride,
   IntentClassifierPort? intentClassifierOverride,
   PhoneActionPort? phoneActionOverride,
   TextToSpeechPort? ttsOverride,
@@ -159,7 +161,7 @@ Future<ProviderScope> buildLocalEnginesEdgeAssistantScope({
   final hardwareConfig = HardwareProfileSelector.select(
     freeRamMb: freeRamMb,
     processorCount: Platform.numberOfProcessors,
-  );
+  ).copyWith(wakeWordEnabled: enableNativeDeviceBridges);
   final initialConfig = await runStore.readUserConfig(hardwareConfig);
 
   final localConfigAdapter = LocalConfigAdapter(initialConfig: initialConfig);
@@ -267,8 +269,13 @@ Future<ProviderScope> buildLocalEnginesEdgeAssistantScope({
           shouldSkipRecord: () => benchmarkActive,
         );
 
+  final sharedVoskClient =
+      (speechToTextOverride == null ||
+              (wakeWordOverride == null && enableNativeDeviceBridges))
+          ? MethodChannelVoskClient()
+          : null;
   final voskStt = speechToTextOverride == null
-      ? VoskSpeechToTextAdapter()
+      ? VoskSpeechToTextAdapter(client: sharedVoskClient)
       : null;
   final stt =
       speechToTextOverride ??
@@ -278,6 +285,11 @@ Future<ProviderScope> buildLocalEnginesEdgeAssistantScope({
               fallback: AndroidSpeechToTextAdapter(),
             )
           : voskStt!);
+  final effectiveWakeWord =
+      wakeWordOverride ??
+      (enableNativeDeviceBridges
+          ? VoskWakeWordAdapter(client: sharedVoskClient)
+          : null);
   final intentClassifier =
       intentClassifierOverride ?? const RuleBasedIntentClassifierAdapter();
   final phoneAction =
@@ -289,9 +301,13 @@ Future<ProviderScope> buildLocalEnginesEdgeAssistantScope({
       );
   final tts = ttsOverride ?? FlutterTtsAdapter();
 
-  // Point de branchement utilisateur (I3) : remplacer FakeVisionPort par
-  // l'adaptateur TFLite realisé dans `packages/engine_tflite`.
-  final rawVision = visionPortOverride ?? FakeVisionPort(loaded: false);
+  // Branchement réel `engine_tflite` lorsque les ponts natifs Android sont
+  // activés, tout en conservant `FakeVisionPort` pour les tests unitaires.
+  final useRealVision = visionPortOverride == null && enableNativeDeviceBridges;
+  final rawVision = visionPortOverride ??
+      (useRealVision
+          ? TfliteVisionAdapter()
+          : FakeVisionPort(loaded: false));
   final queuedVision = QueuedVisionPort(delegate: rawVision, queue: queue);
   // ClassifyImage already records ImageLabel provenance (cloud/fallback) and
   // routingRule; skip duplicate recording cleanly.
@@ -319,11 +335,14 @@ Future<ProviderScope> buildLocalEnginesEdgeAssistantScope({
       localLlmPortProvider.overrideWithValue(meteredLlm),
       cloudLlmPortProvider.overrideWithValue(meteredCloud),
       speechToTextPortProvider.overrideWithValue(stt),
+      wakeWordPortProvider.overrideWithValue(effectiveWakeWord),
       intentClassifierPortProvider.overrideWithValue(intentClassifier),
       phoneActionPortProvider.overrideWithValue(phoneAction),
       textToSpeechPortProvider.overrideWithValue(tts),
       visionPortProvider.overrideWithValue(meteredVision),
-      isDemoVisionPortProvider.overrideWithValue(visionPortOverride == null),
+      isDemoVisionPortProvider.overrideWithValue(
+        visionPortOverride == null && !enableNativeDeviceBridges,
+      ),
       cloudVisionPortProvider.overrideWithValue(cloudVisionOverride),
       metricsPortProvider.overrideWithValue(metrics),
       outboxPortProvider.overrideWithValue(outbox),

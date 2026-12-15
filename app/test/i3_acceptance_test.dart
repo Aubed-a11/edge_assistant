@@ -110,11 +110,16 @@ class _ScriptedVoskClient implements VoskClient {
   String utterance;
   final StreamController<VoskRawEvent> _controller =
       StreamController<VoskRawEvent>.broadcast();
+  final StreamController<VoskRawEvent> _wakeWordController =
+      StreamController<VoskRawEvent>.broadcast();
 
   int stopCount = 0;
 
   @override
   Stream<VoskRawEvent> get transcriptEvents => _controller.stream;
+
+  @override
+  Stream<VoskRawEvent> get wakeWordEvents => _wakeWordController.stream;
 
   @override
   Future<void> initModel(String modelPath) async {}
@@ -145,8 +150,15 @@ class _ScriptedVoskClient implements VoskClient {
   }
 
   @override
+  Future<void> startWakeWord({double sampleRate = 16000.0}) async {}
+
+  @override
+  Future<void> stopWakeWord() async {}
+
+  @override
   Future<void> dispose() async {
     await _controller.close();
+    await _wakeWordController.close();
   }
 }
 

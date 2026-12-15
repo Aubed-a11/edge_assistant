@@ -151,6 +151,63 @@ void main() {
       expect(unknown.failureOrNull, isA<UnsupportedCommandFailure>());
     });
 
+    test('openApp supports phonetic Vosk aliases, fuzzy matching & preserves '
+        'security rejection', () async {
+      final launcher = _FakeIntentLauncher();
+      final adapter = AndroidPhoneActionAdapter(launcher: launcher);
+
+      const expectedPackages = <String, String>{
+        'chrono': 'com.google.android.deskclock',
+        'chronomètre': 'com.google.android.deskclock',
+        'minuteur': 'com.google.android.deskclock',
+        'whats app': 'com.whatsapp',
+        'ouatsap': 'com.whatsapp',
+        'watsap': 'com.whatsapp',
+        'youtub': 'com.google.android.youtube',
+        'mon whatsapp vite': 'com.whatsapp',
+        'youtube music': 'com.google.android.apps.youtube.music',
+        'calendrier': 'com.google.android.calendar',
+        'galerie': 'com.google.android.apps.photos',
+        'fichiers': 'com.google.android.documentsui',
+      };
+
+      for (final entry in expectedPackages.entries) {
+        final res = await adapter.execute(
+          Command(
+            type: CommandType.openApp,
+            rawText: 'Ouvre ${entry.key}',
+            parameters: {'appName': entry.key},
+          ),
+        );
+        expect(res.isSuccess, isTrue, reason: entry.key);
+        expect(
+          launcher.launches.last.package,
+          equals(entry.value),
+          reason: entry.key,
+        );
+      }
+
+      for (final blocked in const [
+        'malwareapp',
+        'applicationinconnue',
+        'formatdisk',
+        'banktransfer',
+      ]) {
+        final res = await adapter.execute(
+          Command(
+            type: CommandType.openApp,
+            rawText: 'Ouvre $blocked',
+            parameters: {'appName': blocked},
+          ),
+        );
+        expect(
+          res.failureOrNull,
+          isA<UnsupportedCommandFailure>(),
+          reason: blocked,
+        );
+      }
+    });
+
     test('setAlarm validates bounds and passes SET_ALARM extras', () async {
       final launcher = _FakeIntentLauncher();
       final adapter = AndroidPhoneActionAdapter(launcher: launcher);

@@ -149,7 +149,8 @@ class DriftBenchmarkRunStore {
   );
 
   /// Restores user-edited [Config] preferences (`mode`, `llmThreads`,
-  /// `reduceMotion`) overlaid on top of hardware-selected [base].
+  /// `reduceMotion`, `wakeWordEnabled`, `wakeWordPhrase`) overlaid on top of
+  /// hardware-selected [base].
   Future<Config> readUserConfig(Config base) async {
     try {
       final raw = await _db.getSyncMetadata(_userConfigKey);
@@ -172,10 +173,23 @@ class DriftBenchmarkRunStore {
       final reduceMotion =
           reduceMotionVal is bool ? reduceMotionVal : base.reduceMotion;
 
+      final wakeWordEnabledVal = decoded['wakeWordEnabled'];
+      final wakeWordEnabled = wakeWordEnabledVal is bool
+          ? wakeWordEnabledVal
+          : base.wakeWordEnabled;
+
+      final wakeWordPhraseVal = decoded['wakeWordPhrase'];
+      final wakeWordPhrase =
+          wakeWordPhraseVal is String && wakeWordPhraseVal.trim().isNotEmpty
+          ? wakeWordPhraseVal.trim()
+          : base.wakeWordPhrase;
+
       return base.copyWith(
         mode: mode,
         llmThreads: llmThreads,
         reduceMotion: reduceMotion,
+        wakeWordEnabled: wakeWordEnabled,
+        wakeWordPhrase: wakeWordPhrase,
       );
     } on Object {
       return base;
@@ -189,6 +203,8 @@ class DriftBenchmarkRunStore {
       'mode': config.mode.name,
       'llmThreads': config.llmThreads,
       'reduceMotion': config.reduceMotion,
+      'wakeWordEnabled': config.wakeWordEnabled,
+      'wakeWordPhrase': config.wakeWordPhrase,
     }),
   );
 }

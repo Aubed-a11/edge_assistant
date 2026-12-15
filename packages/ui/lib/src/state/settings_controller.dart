@@ -79,6 +79,14 @@ class SettingsController extends Notifier<SettingsState> {
         );
   }
 
+  /// Enables or disables hands-free continuous wake-word detection.
+  Future<void> setWakeWordEnabled({required bool enabled}) async {
+    final current = ref.read(configControllerProvider);
+    await ref.read(configControllerProvider.notifier).updateConfig(
+          current.copyWith(wakeWordEnabled: enabled),
+        );
+  }
+
   /// Simulates network connectivity when running with fake adapters.
   Future<void> setDemoNetwork(NetworkType network) async {
     final current = ref.read(deviceStateControllerProvider);

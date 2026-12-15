@@ -25,6 +25,8 @@ class Config {
     this.cloudQuantization = 'F16',
     this.syncBatchSize = 25,
     this.reduceMotion = false,
+    this.wakeWordEnabled = false,
+    this.wakeWordPhrase = 'Hey ENIAD',
   });
 
   /// CPU thread count passed to the local inference engine.
@@ -66,6 +68,12 @@ class Config {
   /// Accessibility setting disabling motion animations.
   final bool reduceMotion;
 
+  /// Whether continuous hands-free wake-word detection is enabled.
+  final bool wakeWordEnabled;
+
+  /// Trigger phrase recognized for hands-free activation.
+  final String wakeWordPhrase;
+
   /// Returns a copy with overridden values.
   Config copyWith({
     int? llmThreads,
@@ -81,6 +89,8 @@ class Config {
     String? cloudQuantization,
     int? syncBatchSize,
     bool? reduceMotion,
+    bool? wakeWordEnabled,
+    String? wakeWordPhrase,
   }) =>
       Config(
         llmThreads: llmThreads ?? this.llmThreads,
@@ -98,6 +108,8 @@ class Config {
         cloudQuantization: cloudQuantization ?? this.cloudQuantization,
         syncBatchSize: syncBatchSize ?? this.syncBatchSize,
         reduceMotion: reduceMotion ?? this.reduceMotion,
+        wakeWordEnabled: wakeWordEnabled ?? this.wakeWordEnabled,
+        wakeWordPhrase: wakeWordPhrase ?? this.wakeWordPhrase,
       );
 
   @override
@@ -116,7 +128,9 @@ class Config {
           other.cloudModelName == cloudModelName &&
           other.cloudQuantization == cloudQuantization &&
           other.syncBatchSize == syncBatchSize &&
-          other.reduceMotion == reduceMotion);
+          other.reduceMotion == reduceMotion &&
+          other.wakeWordEnabled == wakeWordEnabled &&
+          other.wakeWordPhrase == wakeWordPhrase);
 
   @override
   int get hashCode => Object.hash(
@@ -133,10 +147,13 @@ class Config {
         cloudQuantization,
         syncBatchSize,
         reduceMotion,
+        wakeWordEnabled,
+        wakeWordPhrase,
       );
 
   @override
   String toString() =>
       'Config(threads: $llmThreads, mode: $mode, '
-      'local: $localModelName/$localQuantization)';
+      'local: $localModelName/$localQuantization, '
+      'wakeWord: $wakeWordEnabled/$wakeWordPhrase)';
 }

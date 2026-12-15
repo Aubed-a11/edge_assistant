@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'ea_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -37,8 +36,7 @@ class EaLocalizationsFr extends EaLocalizations {
   String get privacyProtectedBadge => 'Gardé en local';
 
   @override
-  String get privacyProtectedDetails =>
-      'Données personnelles détectées — aucune donnée envoyée hors du téléphone';
+  String get privacyProtectedDetails => 'Données personnelles détectées — aucune donnée envoyée hors du téléphone';
 
   @override
   String get thermalNormal => 'Normal';
@@ -70,15 +68,13 @@ class EaLocalizationsFr extends EaLocalizations {
   }
 
   @override
-  String get statusModelLoading =>
-      'Modèle en chargement… L\'interface reste utilisable.';
+  String get statusModelLoading => 'Modèle en chargement… L\'interface reste utilisable.';
 
   @override
   String get statusModelReady => 'Modèle local prêt';
 
   @override
-  String get statusOfflineNotice =>
-      'Mode hors ligne actif : les requêtes restent en local.';
+  String get statusOfflineNotice => 'Mode hors ligne actif : les requêtes restent en local.';
 
   @override
   String get orbIdle => 'Appuyez pour parler';
@@ -135,8 +131,7 @@ class EaLocalizationsFr extends EaLocalizations {
   String get assistantEmptyTitle => 'Bonjour';
 
   @override
-  String get assistantEmptySubtitle =>
-      'Posez une question ou dictez une commande du téléphone.';
+  String get assistantEmptySubtitle => 'Posez une question ou dictez une commande du téléphone.';
 
   @override
   String get assistantInputHint => 'Poser une question ou dicter une commande…';
@@ -214,8 +209,7 @@ class EaLocalizationsFr extends EaLocalizations {
   String get visionEmptyTitle => 'Classification d\'images';
 
   @override
-  String get visionEmptySubtitle =>
-      'Analysez une image localement en moins de 200 ms ou via le cloud.';
+  String get visionEmptySubtitle => 'Analysez une image localement en moins de 200 ms ou via le cloud.';
 
   @override
   String get visionLoadingLabel => 'Classification en cours…';
@@ -230,15 +224,13 @@ class EaLocalizationsFr extends EaLocalizations {
   String get visionModelLabel => 'Modèle';
 
   @override
-  String get visionOfflineNotice =>
-      'Hors ligne : classification exécutée sur le téléphone.';
+  String get visionOfflineNotice => 'Hors ligne : classification exécutée sur le téléphone.';
 
   @override
   String get visionPreferCloudLabel => 'Préférer le cloud (comparaison)';
 
   @override
-  String get visionDemoPortNotice =>
-      'Mode démonstration : branchez packages/engine_tflite pour la classification réelle.';
+  String get visionDemoPortNotice => 'Mode démonstration : branchez packages/engine_tflite pour la classification réelle.';
 
   @override
   String get settingsModeSection => 'Mode de fonctionnement';
@@ -247,8 +239,7 @@ class EaLocalizationsFr extends EaLocalizations {
   String get settingsTestModeSwitch => 'Mode test (local + cloud)';
 
   @override
-  String get settingsTestModeSubtitle =>
-      'Fige la sphère et compare local et cloud sur un jeu fixe.';
+  String get settingsTestModeSubtitle => 'Fige la sphère et compare local et cloud sur un jeu fixe.';
 
   @override
   String get settingsEngineSection => 'Paramètres moteur';
@@ -262,8 +253,16 @@ class EaLocalizationsFr extends EaLocalizations {
   String get settingsReduceMotionSwitch => 'Réduire les animations';
 
   @override
-  String get settingsReduceMotionSubtitle =>
-      'Désactive les transitions et rend la sphère statique.';
+  String get settingsReduceMotionSubtitle => 'Désactive les transitions et rend la sphère statique.';
+
+  @override
+  String get settingsWakeWordSwitch => 'Écoute mains libres (« Hey ENIAD »)';
+
+  @override
+  String get settingsWakeWordSubtitle => 'Déclenche l\'assistant à la voix sans appuyer sur le bouton.';
+
+  @override
+  String get wakeWordListeningHint => 'Mains libres actif · Dites « Hey ENIAD »';
 
   @override
   String get settingsSyncSection => 'Mesures et synchronisation';
@@ -272,8 +271,7 @@ class EaLocalizationsFr extends EaLocalizations {
   String get settingsCloudConfigured => 'Proxy cloud : configuré';
 
   @override
-  String get settingsCloudUnconfigured =>
-      'Proxy cloud : non configuré (config/dev.json)';
+  String get settingsCloudUnconfigured => 'Proxy cloud : non configuré (config/dev.json)';
 
   @override
   String settingsPendingCountLabel(int count) {
@@ -301,8 +299,7 @@ class EaLocalizationsFr extends EaLocalizations {
   String get settingsThermalHotTitle => 'Téléphone chaud';
 
   @override
-  String get settingsWarmBanner =>
-      'Téléphone tiède : déport cloud privilégié si disponible.';
+  String get settingsWarmBanner => 'Téléphone tiède : déport cloud privilégié si disponible.';
 
   @override
   String settingsCsvCopied(int lines) {

@@ -149,19 +149,24 @@ class VoskSpeechToTextAdapter implements SpeechToTextPort {
           return;
         }
         final trimmed = rawEvent.text.trim();
-        if (!rawEvent.isFinal && trimmed.isEmpty) {
+        final isClosingEvent =
+            rawEvent.isFinal &&
+            (rawEvent.type == 'final' ||
+                rawEvent.type == 'timeout' ||
+                trimmed.isNotEmpty);
+        if (trimmed.isEmpty && !isClosingEvent) {
           return;
         }
         session.push(
           Success(
             Transcript(
               text: trimmed,
-              isFinal: rawEvent.isFinal,
+              isFinal: isClosingEvent,
               confidence: rawEvent.confidence,
             ),
           ),
         );
-        if (rawEvent.isFinal) {
+        if (isClosingEvent) {
           session.finish();
         }
       },

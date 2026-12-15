@@ -49,6 +49,7 @@ class SettingsSheet extends ConsumerWidget {
     final assistantCtrl = ref.read(assistantControllerProvider.notifier);
     final hasDemoUpdater = ref.watch(demoDeviceStateUpdaterProvider) != null;
     final hasCloudProxy = ref.watch(cloudLlmPortProvider) != null;
+    final hasWakeWord = ref.watch(wakeWordPortProvider) != null;
     final bottomInset = MediaQuery.paddingOf(context).bottom;
 
     final lastSyncText = lastSyncAt == null
@@ -164,6 +165,23 @@ class SettingsSheet extends ConsumerWidget {
                     onChanged: (value) =>
                         settingsCtrl.setReduceMotion(enabled: value),
                   ),
+                  if (hasWakeWord)
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(
+                        l10n.settingsWakeWordSwitch,
+                        style: textTheme.titleMedium,
+                      ),
+                      subtitle: Text(
+                        l10n.settingsWakeWordSubtitle,
+                        style: textTheme.bodySmall?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                      value: config.wakeWordEnabled,
+                      onChanged: (value) =>
+                          settingsCtrl.setWakeWordEnabled(enabled: value),
+                    ),
                 ],
               ),
             ),

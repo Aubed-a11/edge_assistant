@@ -14,6 +14,7 @@ void main() {
     required FakeConfigPort config,
     FakeVisionPort? localVision,
     FakeSpeechToTextPort? stt,
+    FakeWakeWordPort? wakeWord,
     FakePhoneActionPort? phoneAction,
     FakeOutboxPort? outbox,
   }) {
@@ -27,6 +28,7 @@ void main() {
         speechToTextPortProvider.overrideWithValue(
           stt ?? FakeSpeechToTextPort(),
         ),
+        wakeWordPortProvider.overrideWithValue(wakeWord),
         intentClassifierPortProvider.overrideWithValue(
           FakeIntentClassifierPort(),
         ),
@@ -251,6 +253,79 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('1 mesure(s) synchronisée(s).'), findsOneWidget);
+    });
+
+    testWidgets('Hands-free WakeWordPort triggers VoicePipeline & Settings '
+        'toggles it cleanly', (tester) async {
+      final localLlm = FakeLlmPort(tokens: const ['OK']);
+      final cloudLlm = FakeLlmPort(tokens: const ['Cloud']);
+      final deviceState = FakeDeviceStatePort();
+      final config = FakeConfigPort(
+        initialConfig: const Config(
+          reduceMotion: true,
+          wakeWordEnabled: true,
+        ),
+      );
+      final wakeWord = FakeWakeWordPort();
+      final stt = FakeSpeechToTextPort(
+        scriptedTranscripts: const [
+          Transcript(text: 'Ouvre WhatsApp', isFinal: true),
+        ],
+      );
+      final phoneAction = FakePhoneActionPort();
+      addTearDown(wakeWord.dispose);
+
+      await tester.pumpWidget(
+        buildScope(
+          localLlm: localLlm,
+          cloudLlm: cloudLlm,
+          deviceState: deviceState,
+          config: config,
+          stt: stt,
+          wakeWord: wakeWord,
+          phoneAction: phoneAction,
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 20));
+
+      expect(wakeWord.isListening, isTrue);
+      expect(
+        find.text('Mains libres actif · Dites « Hey ENIAD »'),
+        findsOneWidget,
+      );
+
+      wakeWord.emit(
+        WakeEvent(
+          timestamp: DateTime.utc(2026, 12, 14, 23, 20),
+          keyword: 'Hey ENIAD',
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.pump(const Duration(milliseconds: 700));
+      await tester.pump();
+
+      expect(phoneAction.executedCommands, hasLength(1));
+      expect(find.text('Exécuté'), findsOneWidget);
+      expect(wakeWord.isListening, isTrue);
+
+      await tester.tap(find.byTooltip('Ouvrir les réglages').first);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 250));
+
+      await tester.scrollUntilVisible(
+        find.text('Écoute mains libres (« Hey ENIAD »)'),
+        120,
+        scrollable: find.descendant(
+          of: find.byType(SettingsSheet),
+          matching: find.byType(Scrollable),
+        ),
+      );
+      await tester.tap(find.text('Écoute mains libres (« Hey ENIAD »)'));
+      await tester.pump();
+      expect(wakeWord.isListening, isFalse);
+      expect(config.config.wakeWordEnabled, isFalse);
     });
   });
 }

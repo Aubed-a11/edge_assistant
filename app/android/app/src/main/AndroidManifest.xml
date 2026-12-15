@@ -77,16 +77,28 @@
             <data android:mimeType="image/*" />
         </intent>
         <package android:name="com.whatsapp" />
+        <package android:name="com.whatsapp.w4b" />
         <package android:name="com.android.chrome" />
         <package android:name="com.google.android.youtube" />
+        <package android:name="com.google.android.apps.youtube.music" />
         <package android:name="com.google.android.apps.maps" />
         <package android:name="com.android.settings" />
         <package android:name="com.google.android.deskclock" />
+        <package android:name="com.transsion.deskclock" />
         <package android:name="com.google.android.calculator" />
+        <package android:name="com.transsion.calculator" />
         <package android:name="com.google.android.gm" />
         <package android:name="com.spotify.music" />
         <package android:name="com.google.android.apps.messaging" />
         <package android:name="com.google.android.dialer" />
+        <package android:name="com.sh.smart.caller" />
         <package android:name="com.google.android.contacts" />
+        <package android:name="com.transsion.camera" />
+        <package android:name="com.google.android.apps.photos" />
+        <package android:name="com.google.android.calendar" />
+        <package android:name="com.android.vending" />
+        <package android:name="com.google.android.keep" />
+        <package android:name="com.google.android.apps.nbu.files" />
+        <package android:name="com.transsion.filemanagerx" />
     </queries>
 </manifest>

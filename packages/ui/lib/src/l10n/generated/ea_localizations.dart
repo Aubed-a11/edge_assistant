@@ -577,6 +577,24 @@ abstract class EaLocalizations {
   /// **'Désactive les transitions et rend la sphère statique.'**
   String get settingsReduceMotionSubtitle;
 
+  /// No description provided for @settingsWakeWordSwitch.
+  ///
+  /// In fr, this message translates to:
+  /// **'Écoute mains libres (« Hey ENIAD »)'**
+  String get settingsWakeWordSwitch;
+
+  /// No description provided for @settingsWakeWordSubtitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Déclenche l\'assistant à la voix sans appuyer sur le bouton.'**
+  String get settingsWakeWordSubtitle;
+
+  /// No description provided for @wakeWordListeningHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mains libres actif · Dites « Hey ENIAD »'**
+  String get wakeWordListeningHint;
+
   /// No description provided for @settingsSyncSection.
   ///
   /// In fr, this message translates to:

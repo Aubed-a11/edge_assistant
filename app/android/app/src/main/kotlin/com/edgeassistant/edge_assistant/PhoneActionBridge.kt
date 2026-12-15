@@ -58,6 +58,39 @@ class PhoneActionBridge(
                 "com.android.chrome",
                 "com.transsion.phoenix",
             ),
+            "com.spotify.music" to listOf(
+                "com.spotify.music",
+                "com.google.android.apps.youtube.music",
+                "com.transsion.music",
+                "com.android.music",
+            ),
+            "com.google.android.apps.youtube.music" to listOf(
+                "com.google.android.apps.youtube.music",
+                "com.spotify.music",
+                "com.transsion.music",
+            ),
+            "com.google.android.apps.photos" to listOf(
+                "com.google.android.apps.photos",
+                "com.gallery20",
+                "com.transsion.gallery",
+                "com.android.gallery3d",
+            ),
+            "com.google.android.documentsui" to listOf(
+                "com.google.android.apps.nbu.files",
+                "com.transsion.filemanagerx",
+                "com.google.android.documentsui",
+                "com.android.documentsui",
+            ),
+            "com.google.android.calendar" to listOf(
+                "com.google.android.calendar",
+                "com.transsion.calendar",
+                "com.android.calendar",
+            ),
+            "com.google.android.keep" to listOf(
+                "com.google.android.keep",
+                "com.transsion.notepad",
+                "com.transsion.notes",
+            ),
         )
     }
 

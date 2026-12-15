@@ -81,5 +81,85 @@ void main() {
         );
       }
     });
+
+    test('understands English commands, polite wrappers & suffixes', () async {
+      final cases = <String, String>{
+        'Open WhatsApp': 'whatsapp',
+        'Launch Chrome please': 'chrome',
+        'Could you please open YouTube for me now?': 'youtube',
+        "Hey ENIAD, est-ce que tu peux ouvrir WhatsApp s'il te plaît ?":
+            'whatsapp',
+        'Bonjour tu peux lancer le chrono sur mon téléphone vite fait':
+            'chrono',
+        'Va dans mes messages': 'messages',
+        'Prends une photo': 'camera',
+        'Lancer le chronomètre': 'chronometre',
+        'Mets le minuteur': 'chrono',
+      };
+
+      for (final entry in cases.entries) {
+        final intent = (await adapter.classify(entry.key)).valueOrNull;
+        expect(
+          intent?.command?.type,
+          equals(CommandType.openApp),
+          reason: entry.key,
+        );
+        expect(
+          intent?.command?.parameters['appName'],
+          equals(entry.value),
+          reason: entry.key,
+        );
+      }
+
+      final enWifi =
+          (await adapter.classify('Can you open wifi settings?')).valueOrNull;
+      expect(enWifi?.command?.type, equals(CommandType.openWifiSettings));
+
+      final frQuestion =
+          (await adapter.classify('Tu peux expliquer le cloud ?')).valueOrNull;
+      expect(frQuestion?.kind, equals(IntentKind.question));
+
+      final enQuestion =
+          (await adapter.classify('What is edge computing?')).valueOrNull;
+      expect(enQuestion?.kind, equals(IntentKind.question));
+    });
+
+    test('parses spoken French/English alarm words and am/pm times', () async {
+      final spokenFr =
+          (await adapter.classify('Mets une alarme à sept heures trente'))
+              .valueOrNull;
+      expect(spokenFr?.command?.type, equals(CommandType.setAlarm));
+      expect(spokenFr?.command?.parameters['hour'], equals('7'));
+      expect(spokenFr?.command?.parameters['minute'], equals('30'));
+
+      final halfPast =
+          (await adapter.classify('Réveil à huit heures et demie')).valueOrNull;
+      expect(halfPast?.command?.type, equals(CommandType.setAlarm));
+      expect(halfPast?.command?.parameters['hour'], equals('8'));
+      expect(halfPast?.command?.parameters['minute'], equals('30'));
+
+      final noon = (await adapter.classify('Alarme à midi')).valueOrNull;
+      expect(noon?.command?.type, equals(CommandType.setAlarm));
+      expect(noon?.command?.parameters['hour'], equals('12'));
+      expect(noon?.command?.parameters['minute'], equals('00'));
+
+      final enAm =
+          (await adapter.classify('Set alarm for 7:30 am')).valueOrNull;
+      expect(enAm?.command?.type, equals(CommandType.setAlarm));
+      expect(enAm?.command?.parameters['hour'], equals('7'));
+      expect(enAm?.command?.parameters['minute'], equals('30'));
+
+      final enPm =
+          (await adapter.classify('Set an alarm for 8 pm')).valueOrNull;
+      expect(enPm?.command?.type, equals(CommandType.setAlarm));
+      expect(enPm?.command?.parameters['hour'], equals('20'));
+      expect(enPm?.command?.parameters['minute'], equals('00'));
+
+      final spokenEn =
+          (await adapter.classify('Wake me up at six fifteen')).valueOrNull;
+      expect(spokenEn?.command?.type, equals(CommandType.setAlarm));
+      expect(spokenEn?.command?.parameters['hour'], equals('6'));
+      expect(spokenEn?.command?.parameters['minute'], equals('15'));
+    });
   });
 }

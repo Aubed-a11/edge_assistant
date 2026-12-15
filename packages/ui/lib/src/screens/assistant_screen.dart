@@ -38,12 +38,28 @@ class AssistantScreen extends ConsumerStatefulWidget {
   ConsumerState<AssistantScreen> createState() => _AssistantScreenState();
 }
 
-class _AssistantScreenState extends ConsumerState<AssistantScreen> {
+class _AssistantScreenState extends ConsumerState<AssistantScreen>
+    with WidgetsBindingObserver {
   final TextEditingController _inputController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final isResumed = state == AppLifecycleState.resumed;
+    ref
+        .read(assistantControllerProvider.notifier)
+        .setForegroundActive(isForeground: isResumed);
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _inputController.dispose();
     _scrollController.dispose();
     super.dispose();
@@ -243,6 +259,16 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                     icon: Symbols.close_rounded,
                     variant: EaPillButtonVariant.secondary,
                     onPressed: controller.cancelActive,
+                  ),
+                ] else if (state.isWakeWordActive &&
+                    (!isShort || isLandscapeSplit)) ...[
+                  SizedBox(height: isShort ? EaSpace.s1 : EaSpace.s2),
+                  Text(
+                    l10n.wakeWordListeningHint,
+                    style: textTheme.labelMedium?.copyWith(
+                      color: colors.primary,
+                    ),
+                    textAlign: TextAlign.center,
                   ),
                 ],
               ],

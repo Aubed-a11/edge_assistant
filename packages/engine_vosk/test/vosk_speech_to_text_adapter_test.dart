@@ -20,18 +20,32 @@ class _InMemoryVoskClient implements VoskClient {
   final bool streamingMode;
   final StreamController<VoskRawEvent> _controller =
       StreamController<VoskRawEvent>.broadcast();
+  final StreamController<VoskRawEvent> _wakeWordController =
+      StreamController<VoskRawEvent>.broadcast();
 
   PlatformException? initError;
   PlatformException? startError;
   PlatformException? stopError;
+  PlatformException? wakeWordStartError;
 
   int initCount = 0;
   int startCount = 0;
   int stopCount = 0;
+  int wakeWordStartCount = 0;
+  int wakeWordStopCount = 0;
   int disposeCount = 0;
 
   @override
   Stream<VoskRawEvent> get transcriptEvents => _controller.stream;
+
+  @override
+  Stream<VoskRawEvent> get wakeWordEvents => _wakeWordController.stream;
+
+  void emitWakeWordRaw(VoskRawEvent event) {
+    if (!_wakeWordController.isClosed) {
+      _wakeWordController.add(event);
+    }
+  }
 
   @override
   Future<void> initModel(String modelPath) async {
@@ -78,9 +92,22 @@ class _InMemoryVoskClient implements VoskClient {
   }
 
   @override
+  Future<void> startWakeWord({double sampleRate = 16000.0}) async {
+    wakeWordStartCount++;
+    final err = wakeWordStartError;
+    if (err != null) throw err;
+  }
+
+  @override
+  Future<void> stopWakeWord() async {
+    wakeWordStopCount++;
+  }
+
+  @override
   Future<void> dispose() async {
     disposeCount++;
     await _controller.close();
+    await _wakeWordController.close();
   }
 }
 
@@ -267,6 +294,98 @@ void main() {
       } finally {
         tmpDir.deleteSync(recursive: true);
       }
+    });
+
+    test('WakeWordMatcher detects ENIAD phonetic variants and ignores normal '
+        'French sentences', () {
+      const matcher = WakeWordMatcher();
+
+      for (final hit in const [
+        'eniad',
+        'hey eniad',
+        'éniade',
+        'et niade',
+        'salut éniard',
+        'bonjour enyat',
+        'ok assistant',
+        'hey edge',
+      ]) {
+        expect(matcher.match(hit), equals('Hey ENIAD'), reason: hit);
+      }
+
+      for (final miss in const [
+        '',
+        'bonjour comment ça va',
+        'il y a un chat dans le jardin',
+        'ouvre whatsapp',
+        'mets une alarme à 7 heures',
+      ]) {
+        expect(matcher.match(miss), isNull, reason: miss);
+      }
+    });
+
+    test('VoskWakeWordAdapter streams events with cooldown deduplication & '
+        'maps native failures', () async {
+      var now = DateTime.utc(2026, 12, 14, 23, 15);
+      final client = _InMemoryVoskClient();
+      final adapter = VoskWakeWordAdapter(
+        modelPathResolver: () async => '/data/app/vosk-model-small-fr',
+        modelDirectoryChecker: (_) => true,
+        client: client,
+        now: () => now,
+      );
+
+      final received = <Result<WakeEvent>>[];
+      final sub = adapter.events().listen(received.add);
+
+      final startRes = await adapter.start();
+      expect(startRes.isSuccess, isTrue);
+      expect(adapter.isActive, isTrue);
+      expect(client.wakeWordStartCount, equals(1));
+
+      // Ignore non-wake speech, emit wake phrase, deduplicate partial repeats.
+      client
+        ..emitWakeWordRaw(const VoskRawEvent(text: 'bonjour', isFinal: false))
+        ..emitWakeWordRaw(
+          const VoskRawEvent(
+            text: 'hey eniad',
+            isFinal: false,
+            confidence: 0.9,
+          ),
+        );
+      now = now.add(const Duration(milliseconds: 500));
+      client.emitWakeWordRaw(
+        const VoskRawEvent(type: 'result', text: 'et niade', isFinal: true),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(received, hasLength(1));
+      expect(received.single.valueOrNull?.keyword, equals('Hey ENIAD'));
+
+      // After cooldown expires, second wake utterance triggers cleanly.
+      now = now.add(const Duration(seconds: 2));
+      client.emitWakeWordRaw(
+        const VoskRawEvent(text: 'salut éniard', isFinal: false),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(received, hasLength(2));
+
+      await adapter.stop();
+      expect(adapter.isActive, isFalse);
+      expect(client.wakeWordStopCount, equals(1));
+      await sub.cancel();
+      await adapter.dispose();
+
+      // Missing model returns ModelNotReadyFailure.
+      final missingAdapter = VoskWakeWordAdapter(
+        modelPathResolver: () async => '/data/app/missing',
+        modelDirectoryChecker: (_) => false,
+        client: _InMemoryVoskClient(),
+      );
+      expect(
+        (await missingAdapter.start()).failureOrNull,
+        isA<ModelNotReadyFailure>(),
+      );
+      await missingAdapter.dispose();
     });
   });
 }

@@ -71,6 +71,11 @@ final Provider<SpeechToTextPort> speechToTextPortProvider =
   ),
 );
 
+/// Optional provider for hands-free continuous wake-word detection.
+final Provider<WakeWordPort?> wakeWordPortProvider = Provider<WakeWordPort?>(
+  (ref) => null,
+);
+
 /// Provider for the deterministic intent classifier port.
 final Provider<IntentClassifierPort> intentClassifierPortProvider =
     Provider<IntentClassifierPort>(

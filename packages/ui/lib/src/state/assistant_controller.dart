@@ -5,7 +5,9 @@ import 'dart:async';
 
 import 'package:application/application.dart';
 import 'package:domain/domain.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:ui/src/components/ea_bottom_nav.dart';
 import 'package:ui/src/components/ea_voice_orb.dart';
 import 'package:ui/src/state/ea_providers.dart';
 
@@ -99,6 +101,7 @@ class AssistantState {
     this.isModelLoaded = false,
     this.isPreloadingModel = false,
     this.isBenchmarkRunning = false,
+    this.isWakeWordActive = false,
     this.activeProvenance = Provenance.local,
     this.statusBanner,
     this.modelLoadError,
@@ -122,6 +125,9 @@ class AssistantState {
   /// Whether a benchmark series is currently executing.
   final bool isBenchmarkRunning;
 
+  /// Whether hands-free `"Hey ENIAD"` wake-word monitoring is active.
+  final bool isWakeWordActive;
+
   /// Latest active provenance coloring the orb.
   final Provenance activeProvenance;
 
@@ -139,6 +145,7 @@ class AssistantState {
     bool? isModelLoaded,
     bool? isPreloadingModel,
     bool? isBenchmarkRunning,
+    bool? isWakeWordActive,
     Provenance? activeProvenance,
     String? statusBanner,
     bool clearBanner = false,
@@ -152,6 +159,7 @@ class AssistantState {
         isModelLoaded: isModelLoaded ?? this.isModelLoaded,
         isPreloadingModel: isPreloadingModel ?? this.isPreloadingModel,
         isBenchmarkRunning: isBenchmarkRunning ?? this.isBenchmarkRunning,
+        isWakeWordActive: isWakeWordActive ?? this.isWakeWordActive,
         activeProvenance: activeProvenance ?? this.activeProvenance,
         statusBanner: clearBanner ? null : (statusBanner ?? this.statusBanner),
         modelLoadError: clearModelLoadError
@@ -164,10 +172,16 @@ class AssistantState {
 class AssistantController extends Notifier<AssistantState> {
   CancelToken? _activeToken;
   int _entryCounter = 0;
+  StreamSubscription<Result<WakeEvent>>? _wakeWordSub;
+  Timer? _wakeWordRestartTimer;
+  bool _isForeground = true;
+  bool _wakeWordStarting = false;
+  bool _wakeWordDisabledByError = false;
 
   @override
   AssistantState build() {
     final localLlm = ref.watch(localLlmPortProvider);
+    final wakeWord = ref.watch(wakeWordPortProvider);
     final initialMode = ref.read(configControllerProvider).mode;
     ref
       ..listen<AppMode>(
@@ -181,21 +195,182 @@ class AssistantController extends Notifier<AssistantState> {
                   : EaOrbPhase.idle,
             );
           }
+          _syncWakeWordState();
         },
+      )
+      ..listen<bool>(
+        configControllerProvider.select((c) => c.wakeWordEnabled),
+        (_, enabled) {
+          _wakeWordDisabledByError = false;
+          _syncWakeWordState();
+        },
+      )
+      ..listen<EaNavTab>(
+        activeTabProvider,
+        (_, _) => _syncWakeWordState(),
       )
       ..onDispose(() {
         _activeToken?.cancel();
+        _wakeWordRestartTimer?.cancel();
+        _wakeWordRestartTimer = null;
+        unawaited(_wakeWordSub?.cancel());
+        _wakeWordSub = null;
+        if (wakeWord != null) {
+          unawaited(wakeWord.stop());
+        }
       });
 
     final loaded = localLlm.isLoaded;
     if (!loaded) {
       unawaited(Future<void>.microtask(preloadModel));
     }
+    if (wakeWord != null) {
+      unawaited(Future<void>.microtask(_syncWakeWordState));
+    }
     return AssistantState(
       isModelLoaded: loaded,
       phase:
           initialMode == AppMode.test ? EaOrbPhase.testMode : EaOrbPhase.idle,
     );
+  }
+
+  /// Notifies the controller when the Assistant UI enters/leaves foreground
+  /// so hands-free microphone capture pauses automatically for other apps.
+  void setForegroundActive({required bool isForeground}) {
+    if (_isForeground == isForeground) return;
+    _isForeground = isForeground;
+    if (isForeground) {
+      _wakeWordDisabledByError = false;
+      _syncWakeWordState();
+    } else {
+      _cancelWakeWordRestartTimer();
+      unawaited(_stopWakeWord());
+    }
+  }
+
+  bool _shouldRunWakeWord() {
+    final wakeWord = ref.read(wakeWordPortProvider);
+    final config = ref.read(configControllerProvider);
+    final activeTab = ref.read(activeTabProvider);
+    return wakeWord != null &&
+        config.wakeWordEnabled &&
+        !_wakeWordDisabledByError &&
+        _isForeground &&
+        activeTab == EaNavTab.assistant &&
+        (state.phase == EaOrbPhase.idle || state.phase == EaOrbPhase.error) &&
+        !state.isBenchmarkRunning;
+  }
+
+  void _syncWakeWordState() {
+    if (!ref.mounted) return;
+    if (_shouldRunWakeWord()) {
+      unawaited(_startWakeWord());
+    } else {
+      unawaited(_stopWakeWord());
+    }
+  }
+
+  void _cancelWakeWordRestartTimer() {
+    _wakeWordRestartTimer?.cancel();
+    _wakeWordRestartTimer = null;
+  }
+
+  void _scheduleWakeWordResume() {
+    _cancelWakeWordRestartTimer();
+    if (!_shouldRunWakeWord()) return;
+    _wakeWordRestartTimer = Timer(
+      const Duration(milliseconds: 650),
+      () {
+        _wakeWordRestartTimer = null;
+        if (ref.mounted) {
+          _syncWakeWordState();
+        }
+      },
+    );
+  }
+
+  Future<void> _startWakeWord() async {
+    if (_wakeWordStarting || state.isWakeWordActive || !_shouldRunWakeWord()) {
+      return;
+    }
+    final wakeWord = ref.read(wakeWordPortProvider);
+    if (wakeWord == null) return;
+
+    _wakeWordStarting = true;
+    try {
+      final prevSub = _wakeWordSub;
+      _wakeWordSub = null;
+      if (prevSub != null) {
+        unawaited(prevSub.cancel());
+      }
+      _wakeWordSub = wakeWord.events().listen(_onWakeWordEvent);
+
+      final res = await wakeWord.start();
+      if (!ref.mounted) return;
+
+      switch (res) {
+        case Success<void>():
+          if (_shouldRunWakeWord()) {
+            state = state.copyWith(isWakeWordActive: true);
+          } else {
+            await wakeWord.stop();
+            final staleSub = _wakeWordSub;
+            _wakeWordSub = null;
+            if (staleSub != null) {
+              unawaited(staleSub.cancel());
+            }
+          }
+        case Err<void>():
+          _wakeWordDisabledByError = true;
+          final errSub = _wakeWordSub;
+          _wakeWordSub = null;
+          if (errSub != null) {
+            unawaited(errSub.cancel());
+          }
+          state = state.copyWith(isWakeWordActive: false);
+      }
+    } finally {
+      _wakeWordStarting = false;
+    }
+  }
+
+  Future<void> _stopWakeWord() async {
+    final sub = _wakeWordSub;
+    _wakeWordSub = null;
+    if (sub != null) {
+      unawaited(sub.cancel());
+    }
+    final wakeWord = ref.read(wakeWordPortProvider);
+    if (state.isWakeWordActive) {
+      if (ref.mounted) {
+        state = state.copyWith(isWakeWordActive: false);
+      }
+      if (wakeWord != null) {
+        await wakeWord.stop();
+      }
+    }
+  }
+
+  void _onWakeWordEvent(Result<WakeEvent> event) {
+    if (!ref.mounted) return;
+    switch (event) {
+      case Success<WakeEvent>():
+        if (!_shouldRunWakeWord()) return;
+        unawaited(Future<void>.microtask(_triggerVoiceFromWakeWord));
+      case Err<WakeEvent>():
+        _wakeWordDisabledByError = true;
+        unawaited(_stopWakeWord());
+    }
+  }
+
+  Future<void> _triggerVoiceFromWakeWord() async {
+    _cancelWakeWordRestartTimer();
+    await _stopWakeWord();
+    if (!ref.mounted) return;
+    unawaited(
+      HapticFeedback.mediumImpact().catchError((Object _) {}),
+    );
+    await toggleVoice();
   }
 
   String _nextId() => 'entry_${++_entryCounter}';
@@ -240,6 +415,7 @@ class AssistantController extends Notifier<AssistantState> {
   void clearConversation() {
     _activeToken?.cancel();
     _activeToken = null;
+    _cancelWakeWordRestartTimer();
     unawaited(ref.read(textToSpeechPortProvider).stop());
     state = state.copyWith(
       entries: const [],
@@ -247,6 +423,7 @@ class AssistantController extends Notifier<AssistantState> {
       phase: _idlePhaseForConfig(),
       clearBanner: true,
     );
+    _syncWakeWordState();
   }
 
   /// Submits typed text: executes an allowlisted command or asks the LLM.
@@ -257,6 +434,10 @@ class AssistantController extends Notifier<AssistantState> {
         state.phase == EaOrbPhase.listening) {
       return;
     }
+
+    _cancelWakeWordRestartTimer();
+    await _stopWakeWord();
+    if (!ref.mounted) return;
 
     final userEntry = ConversationEntry(
       id: _nextId(),
@@ -274,6 +455,7 @@ class AssistantController extends Notifier<AssistantState> {
 
     if (intentResult case Err<Intent?>(:final failure)) {
       _appendError(failure);
+      _scheduleWakeWordResume();
       return;
     }
 
@@ -282,6 +464,7 @@ class AssistantController extends Notifier<AssistantState> {
         intent.kind == IntentKind.command &&
         intent.command != null) {
       await _executeDirectCommand(trimmed);
+      _scheduleWakeWordResume();
       return;
     }
 
@@ -292,6 +475,7 @@ class AssistantController extends Notifier<AssistantState> {
       isVoice: false,
     );
     await _runAskQuestion(utterance);
+    _scheduleWakeWordResume();
   }
 
   /// Starts push-to-talk voice pipeline, or cancels if already active.
@@ -301,6 +485,11 @@ class AssistantController extends Notifier<AssistantState> {
       await cancelActive();
       return;
     }
+
+    _wakeWordDisabledByError = false;
+    _cancelWakeWordRestartTimer();
+    await _stopWakeWord();
+    if (!ref.mounted) return;
 
     final token = CancelToken();
     _activeToken = token;
@@ -406,10 +595,12 @@ class AssistantController extends Notifier<AssistantState> {
       state = state.copyWith(phase: _idlePhaseForConfig(), liveTranscript: '');
     }
     _activeToken = null;
+    _scheduleWakeWordResume();
   }
 
   /// Cancels any active voice capture, LLM generation, and TTS playback.
   Future<void> cancelActive() async {
+    _cancelWakeWordRestartTimer();
     final token = _activeToken;
     if (token != null && !token.isCancelled) {
       await ref.read(voicePipelineProvider).cancel(token);
@@ -420,11 +611,16 @@ class AssistantController extends Notifier<AssistantState> {
       phase: _idlePhaseForConfig(),
       liveTranscript: '',
     );
+    _scheduleWakeWordResume();
   }
 
   /// Executes a fixed benchmark suite in test mode (US-A7).
   Future<String?> runBenchmarkSeries() async {
     if (state.isBenchmarkRunning) return null;
+    _cancelWakeWordRestartTimer();
+    await _stopWakeWord();
+    if (!ref.mounted) return null;
+
     final token = CancelToken();
     _activeToken = token;
     state = state.copyWith(
@@ -472,6 +668,9 @@ class AssistantController extends Notifier<AssistantState> {
       _activeToken = null;
       if (hook != null) {
         await hook.onFinished(completedRun);
+      }
+      if (ref.mounted) {
+        _scheduleWakeWordResume();
       }
     }
   }

@@ -88,8 +88,11 @@ VoskRawEvent? parseVoskChannelEvent(Object? event) {
 
 /// Abstraction over Android Vosk native channels for testability.
 abstract interface class VoskClient {
-  /// Stream of raw recognition events emitted while listening.
+  /// Stream of raw recognition events emitted while listening for utterances.
   Stream<VoskRawEvent> get transcriptEvents;
+
+  /// Stream of raw continuous recognition events emitted during wake-word mode.
+  Stream<VoskRawEvent> get wakeWordEvents;
 
   /// Unpacks/initializes the native model located at [modelPath].
   Future<void> initModel(String modelPath);
@@ -99,6 +102,12 @@ abstract interface class VoskClient {
 
   /// Stops active audio capture idempotently.
   Future<void> stopListening();
+
+  /// Starts continuous low-overhead capture for hands-free wake-word detection.
+  Future<void> startWakeWord({double sampleRate = 16000.0});
+
+  /// Stops continuous wake-word capture idempotently.
+  Future<void> stopWakeWord();
 
   /// Releases native recognizer and model allocations.
   Future<void> dispose();
@@ -110,16 +119,22 @@ class MethodChannelVoskClient implements VoskClient {
   new({
     MethodChannel? methodChannel,
     EventChannel? eventChannel,
+    EventChannel? wakeWordEventChannel,
   }) : _methodChannel =
            methodChannel ??
            const MethodChannel('com.edgeassistant.engine_vosk/methods'),
        _eventChannel =
            eventChannel ??
-           const EventChannel('com.edgeassistant.engine_vosk/transcripts');
+           const EventChannel('com.edgeassistant.engine_vosk/transcripts'),
+       _wakeWordEventChannel =
+           wakeWordEventChannel ??
+           const EventChannel('com.edgeassistant.engine_vosk/wake_word');
 
   final MethodChannel _methodChannel;
   final EventChannel _eventChannel;
+  final EventChannel _wakeWordEventChannel;
   Stream<VoskRawEvent>? _sharedEvents;
+  Stream<VoskRawEvent>? _sharedWakeWordEvents;
 
   /// Resolves `<applicationSupportDirectory>/<dirName>` on disk, falling
   /// back to `vosk-model-small-fr-0.22` when the default directory is absent.
@@ -159,6 +174,15 @@ class MethodChannelVoskClient implements VoskClient {
       .asBroadcastStream();
 
   @override
+  Stream<VoskRawEvent> get wakeWordEvents =>
+      _sharedWakeWordEvents ??= _wakeWordEventChannel
+          .receiveBroadcastStream()
+          .map(parseVoskChannelEvent)
+          .where((event) => event != null)
+          .cast<VoskRawEvent>()
+          .asBroadcastStream();
+
+  @override
   Future<void> initModel(String modelPath) =>
       _methodChannel.invokeMethod<void>('initModel', {'modelPath': modelPath});
 
@@ -169,6 +193,14 @@ class MethodChannelVoskClient implements VoskClient {
   @override
   Future<void> stopListening() =>
       _methodChannel.invokeMethod<void>('stopListening');
+
+  @override
+  Future<void> startWakeWord({double sampleRate = 16000.0}) => _methodChannel
+      .invokeMethod<void>('startWakeWord', {'sampleRate': sampleRate});
+
+  @override
+  Future<void> stopWakeWord() =>
+      _methodChannel.invokeMethod<void>('stopWakeWord');
 
   @override
   Future<void> dispose() => _methodChannel.invokeMethod<void>('dispose');
