@@ -153,7 +153,7 @@ class _ScriptedVoskClient implements VoskClient {
   Future<void> startWakeWord({double sampleRate = 16000.0}) async {}
 
   @override
-  Future<void> stopWakeWord() async {}
+  Future<void> stopWakeWord({bool keepAudioForCommand = false}) async {}
 
   @override
   Future<void> dispose() async {
