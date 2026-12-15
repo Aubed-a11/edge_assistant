@@ -96,7 +96,7 @@ class AskQuestion {
     final trimmed = utterance.text.trim();
     if (trimmed.isEmpty) {
       yield const AskQuestionFailed(
-        failure: ValidationFailure(message: 'Question cannot be empty.'),
+        failure: ValidationFailure(message: 'La question est vide.'),
       );
       return;
     }

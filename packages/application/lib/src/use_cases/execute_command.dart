@@ -27,7 +27,7 @@ class ExecuteCommand {
     final trimmed = text.trim();
     if (trimmed.isEmpty) {
       return const Err(
-        ValidationFailure(message: 'Command text cannot be empty.'),
+        ValidationFailure(message: 'La commande est vide.'),
       );
     }
 

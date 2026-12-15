@@ -115,7 +115,7 @@ class TfliteVisionAdapter implements VisionPort {
   Future<Result<ImageLabel>> classify(ImageBytes image) async {
     if (image.bytes.isEmpty) {
       return const Err(
-        ValidationFailure(message: 'Image bytes must not be empty.'),
+        ValidationFailure(message: "L'image est vide."),
       );
     }
     if (!_isLoaded) {
