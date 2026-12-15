@@ -60,8 +60,7 @@ class MeteredLlmPort implements LlmPort {
     final attemptedCloud =
         provenance == Provenance.cloud &&
         !prompt.containsSensitiveData &&
-        deviceState.hasNetwork &&
-        !deviceState.isCloudCircuitOpen;
+        deviceState.isCloudReachable;
     final bytesSentToCloud = attemptedCloud
         ? utf8.encode(prompt.systemPrompt).length +
               utf8.encode(prompt.userMessage).length
@@ -160,7 +159,7 @@ class MeteredLlmPort implements LlmPort {
     required bool isCloud,
   }) {
     if (prompt.containsSensitiveData) return RoutingRule.privacy;
-    if (!deviceState.hasNetwork || deviceState.isCloudCircuitOpen) {
+    if (!deviceState.isCloudReachable) {
       return RoutingRule.availability;
     }
     if (isCloud && deviceState.isWarmOrHot) return RoutingRule.thermal;

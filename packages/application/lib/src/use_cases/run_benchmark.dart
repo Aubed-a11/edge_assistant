@@ -72,7 +72,9 @@ class RunBenchmark {
     final suite = questions ?? defaultQuestions;
     if (suite.isEmpty) {
       return const Err(
-        ValidationFailure(message: 'Benchmark question list cannot be empty.'),
+        ValidationFailure(
+          message: 'Le jeu de questions de la série test est vide.',
+        ),
       );
     }
 
@@ -86,7 +88,7 @@ class RunBenchmark {
     if (stateResult case Err<DeviceState>(:final failure)) {
       return Err(failure);
     }
-    final deviceState = (stateResult as Success<DeviceState>).value;
+    var deviceState = (stateResult as Success<DeviceState>).value;
 
     final runId = _idGenerator();
     var run = BenchmarkRun(
@@ -112,6 +114,14 @@ class RunBenchmark {
       if (effectiveToken.isCancelled) {
         cancelled = true;
         break;
+      }
+
+      // Refresh per question: thermal state, network and cloud availability
+      // drift during a series and every measurement must carry its own.
+      if (await _deviceStatePort.current() case Success<DeviceState>(
+        :final value,
+      )) {
+        deviceState = value;
       }
 
       final privacy = _privacyPolicy.evaluate(question);
@@ -155,8 +165,7 @@ class RunBenchmark {
       final canRunCloud =
           !privacy.isSensitive &&
           cloudPort != null &&
-          deviceState.hasNetwork &&
-          !deviceState.isCloudCircuitOpen &&
+          deviceState.isCloudReachable &&
           !effectiveToken.isCancelled;
 
       if (canRunCloud) {

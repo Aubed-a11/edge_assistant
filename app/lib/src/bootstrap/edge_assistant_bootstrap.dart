@@ -222,6 +222,7 @@ Future<ProviderScope> buildLocalEnginesEdgeAssistantScope({
           ? CloudLlmAdapter(
               config: effectiveCloudConfig,
               transport: cloudTransportOverride,
+              probeOnPreload: true,
             )
           : null);
 
@@ -235,6 +236,12 @@ Future<ProviderScope> buildLocalEnginesEdgeAssistantScope({
           delegate: baseDeviceState,
           isCircuitOpen: () => circuitBreaker.isOpen,
           circuitOpenChanges: circuitBreaker.openChanges,
+          isCloudConfigured: rawCloud is CloudLlmAdapter
+              ? () => rawCloud.isConfigured
+              : null,
+          cloudConfiguredChanges: rawCloud is CloudLlmAdapter
+              ? rawCloud.configuredChanges
+              : null,
         );
 
   final cachedLlm = CachedLlmPort(
