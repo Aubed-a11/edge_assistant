@@ -130,6 +130,7 @@ class AskQuestion {
       systemPrompt: _systemPrompt,
       userMessage: trimmed,
       containsSensitiveData: decision.isPrivacyProtected,
+      routingRule: decision.decisiveRule,
     );
 
     for (final target in targets) {

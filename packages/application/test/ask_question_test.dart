@@ -52,6 +52,12 @@ void main() {
         localLlm.lastPrompt?.systemPrompt,
         equals(defaultAssistantSystemPrompt),
       );
+      expect(
+        localLlm.lastPrompt?.routingRule,
+        equals(
+          events.whereType<AskQuestionRouted>().single.decision.decisiveRule,
+        ),
+      );
       expect(cloudLlm.callCount, equals(0));
     });
 

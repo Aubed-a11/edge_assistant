@@ -65,11 +65,13 @@ class MeteredLlmPort implements LlmPort {
         ? utf8.encode(prompt.systemPrompt).length +
               utf8.encode(prompt.userMessage).length
         : 0;
-    final routingRule = _inferRoutingRule(
-      prompt: prompt,
-      deviceState: deviceState,
-      isCloud: provenance == Provenance.cloud,
-    );
+    final routingRule =
+        prompt.routingRule ??
+        _inferRoutingRule(
+          prompt: prompt,
+          deviceState: deviceState,
+          isCloud: provenance == Provenance.cloud,
+        );
 
     final sw = Stopwatch()..start();
     var effectiveProvenance = provenance;

@@ -174,6 +174,20 @@ void main() {
       expect(params, equals(params2));
       expect(prompt.hashCode, equals(prompt2.hashCode));
       expect(prompt.toString(), contains('containsSensitiveData: true'));
+      expect(prompt.routingRule, isNull);
+      expect(
+        prompt,
+        isNot(
+          equals(
+            Prompt(
+              systemPrompt: prompt.systemPrompt,
+              userMessage: prompt.userMessage,
+              containsSensitiveData: true,
+              routingRule: RoutingRule.testMode,
+            ),
+          ),
+        ),
+      );
       expect(params.hashCode, equals(params2.hashCode));
       expect(params.toString(), contains('enableThinking: false'));
       expect(params.repeatPenalty, equals(1.0));
