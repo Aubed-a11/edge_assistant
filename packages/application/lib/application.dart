@@ -5,6 +5,7 @@ library;
 import 'package:domain/domain.dart';
 
 export 'package:application/src/pipeline/sentence_splitter.dart';
+export 'package:application/src/pipeline/speech_text_sanitizer.dart';
 export 'package:application/src/pipeline/voice_pipeline.dart';
 export 'package:application/src/routing/request_router.dart';
 export 'package:application/src/routing/routing_context.dart';

@@ -4,6 +4,7 @@ library;
 import 'dart:async';
 
 import 'package:application/src/pipeline/sentence_splitter.dart';
+import 'package:application/src/pipeline/speech_text_sanitizer.dart';
 import 'package:application/src/routing/routing_strategy.dart';
 import 'package:application/src/use_cases/ask_question.dart';
 import 'package:application/src/use_cases/execute_command.dart';
@@ -275,12 +276,17 @@ final class _SpeechQueue {
   Future<void> get drained => _tail;
 
   /// Schedules [sentence] after the sentences already queued.
+  ///
+  /// Markdown is removed first; a sentence left with nothing to say, such
+  /// as a lone list number, is skipped.
   void enqueue(String sentence) {
+    final speakable = SpeechTextSanitizer.sanitize(sentence);
+    if (speakable.isEmpty) return;
     _tail = _tail.then((_) async {
       if (_cancelToken.isCancelled) return;
-      final result = await _textToSpeech.speak(sentence);
+      final result = await _textToSpeech.speak(speakable);
       if (result case Success<void>() when !_cancelToken.isCancelled) {
-        _spoken.add(VoiceSentenceSpoken(sentence));
+        _spoken.add(VoiceSentenceSpoken(speakable));
       }
     });
   }

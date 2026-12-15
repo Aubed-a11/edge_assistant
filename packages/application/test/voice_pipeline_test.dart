@@ -19,6 +19,68 @@ void main() {
       expect(splitter.flush(), equals('Fin'));
       expect(splitter.flush(), isNull);
     });
+
+    test('keeps a list number with its item', () {
+      final splitter = SentenceSplitter();
+
+      expect(splitter.addChunk('Deux points :\n1'), equals(['Deux points :']));
+      expect(splitter.addChunk('.'), isEmpty);
+      expect(
+        splitter.addChunk(' Rapide. 2. Fiable.'),
+        equals(['1. Rapide.', '2. Fiable.']),
+      );
+      expect(
+        splitter.addChunk('Il en a 12. Fin.'),
+        equals(['Il en a 12.', 'Fin.']),
+      );
+    });
+  });
+
+  group('SpeechTextSanitizer', () {
+    test('removes markdown, list markers and links', () {
+      expect(
+        SpeechTextSanitizer.sanitize('## Les avantages'),
+        equals('Les avantages'),
+      );
+      expect(
+        SpeechTextSanitizer.sanitize('**Le TCP** est fiable.'),
+        equals('Le TCP est fiable.'),
+      );
+      expect(
+        SpeechTextSanitizer.sanitize('- Rapide et léger.'),
+        equals('Rapide et léger.'),
+      );
+      expect(
+        SpeechTextSanitizer.sanitize('1. Premier point.'),
+        equals('Premier point.'),
+      );
+      expect(
+        SpeechTextSanitizer.sanitize('Voir [la doc](https://x.y).'),
+        equals('Voir la doc.'),
+      );
+      expect(SpeechTextSanitizer.sanitize('| A | B |'), equals('A, B'));
+      expect(
+        SpeechTextSanitizer.sanitize('`ls` liste les fichiers.'),
+        equals('ls liste les fichiers.'),
+      );
+    });
+
+    test('keeps plain text and numbers untouched', () {
+      expect(
+        SpeechTextSanitizer.sanitize('Il fait 25 degrés.'),
+        equals('Il fait 25 degrés.'),
+      );
+      expect(SpeechTextSanitizer.sanitize('42.'), equals('42.'));
+      expect(
+        SpeechTextSanitizer.sanitize('La variable mon_nom est utile.'),
+        equals('La variable mon_nom est utile.'),
+      );
+    });
+
+    test('returns an empty string for markup-only sentences', () {
+      expect(SpeechTextSanitizer.sanitize('---'), isEmpty);
+      expect(SpeechTextSanitizer.sanitize('**'), isEmpty);
+    });
   });
 
   group('VoicePipeline', () {
@@ -105,6 +167,49 @@ void main() {
       expect(
         tts.spokenSentences,
         equals(['Première phrase.', 'Deuxième phrase !']),
+      );
+    });
+
+    test('speaks answers without markdown symbols', () async {
+      final stt = FakeSpeechToTextPort(
+        scriptedTranscripts: const [
+          Transcript(text: 'Avantages du edge ?', isFinal: true),
+        ],
+      );
+      final classifier = FakeIntentClassifierPort();
+      final localLlm = FakeLlmPort(
+        tokens: const ['## Avantages\n', '**Rapide**. ', '---\n', 'Fin.'],
+      );
+      final tts = FakeTextToSpeechPort();
+      final configPort = FakeConfigPort();
+      final pipeline = VoicePipeline(
+        speechToText: stt,
+        intentClassifier: classifier,
+        executeCommand: ExecuteCommand(
+          classifier: classifier,
+          phoneAction: FakePhoneActionPort(),
+        ),
+        askQuestion: AskQuestion(
+          localLlm: localLlm,
+          router: RequestRouter(
+            privacyPolicy: const PrivacyPolicy(),
+            configPort: configPort,
+            deviceStatePort: FakeDeviceStatePort(),
+          ),
+          configPort: configPort,
+        ),
+        textToSpeech: tts,
+      );
+
+      final events = await pipeline.run().toList();
+
+      expect(
+        tts.spokenSentences,
+        equals(['Avantages', 'Rapide.', 'Fin.']),
+      );
+      expect(
+        events.whereType<VoiceSentenceSpoken>().map((e) => e.sentence),
+        equals(['Avantages', 'Rapide.', 'Fin.']),
       );
     });
 
