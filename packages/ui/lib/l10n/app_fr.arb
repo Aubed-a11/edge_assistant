@@ -177,5 +177,14 @@
   "errorStorage": "Enregistrement local impossible. Libérez de l'espace puis réessayez.",
   "errorCircuitOpen": "Cloud momentanément indisponible : exécution locale.",
   "errorPrivacy": "Données personnelles détectées : la requête reste sur le téléphone.",
-  "errorUnexpected": "Une erreur inattendue est survenue. Réessayez."
+  "errorUnexpected": "Une erreur inattendue est survenue. Réessayez.",
+  "visionUncertainNote": "Résultat incertain : l'objet ne fait peut-être pas partie des classes connues du modèle.",
+  "visionAlternativesLabel": "Autres possibilités : {labels}",
+  "@visionAlternativesLabel": {
+    "placeholders": {
+      "labels": {
+        "type": "String"
+      }
+    }
+  }
 }

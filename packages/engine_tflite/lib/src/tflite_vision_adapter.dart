@@ -148,6 +148,13 @@ class TfliteVisionAdapter implements VisionPort {
           modelName: output.modelName.trim().isEmpty
               ? modelName
               : output.modelName.trim(),
+          alternatives: [
+            for (final candidate in output.alternatives)
+              ImageLabelCandidate(
+                label: candidate.label,
+                confidence: candidate.confidence,
+              ),
+          ],
         ),
       );
     } on MissingPluginException catch (error) {

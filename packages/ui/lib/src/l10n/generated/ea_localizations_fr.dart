@@ -361,4 +361,12 @@ class EaLocalizationsFr extends EaLocalizations {
 
   @override
   String get errorUnexpected => 'Une erreur inattendue est survenue. Réessayez.';
+
+  @override
+  String get visionUncertainNote => 'Résultat incertain : l\'objet ne fait peut-être pas partie des classes connues du modèle.';
+
+  @override
+  String visionAlternativesLabel(String labels) {
+    return 'Autres possibilités : $labels';
+  }
 }

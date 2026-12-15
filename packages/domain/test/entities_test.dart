@@ -309,6 +309,41 @@ void main() {
       expect(cloudLabel.provenance, equals(Provenance.cloud));
       expect(cloudLabel.serverDurationMs, equals(25));
       expect(label.toString(), contains('chat'));
+      expect(label.isUncertain, isFalse);
+      expect(label.alternatives, isEmpty);
+    });
+
+    test('ImageLabel flags low confidence and compares alternatives', () {
+      const candidate = ImageLabelCandidate(label: 'chien', confidence: 0.2);
+      const label = ImageLabel(
+        label: 'chat',
+        confidence: 0.3,
+        provenance: Provenance.local,
+        latencyMs: 40,
+        modelName: 'EfficientNet-Lite0',
+        alternatives: [candidate],
+      );
+
+      expect(label.isUncertain, isTrue);
+      expect(
+        label.copyWith(confidence: ImageLabel.uncertainConfidenceThreshold)
+            .isUncertain,
+        isFalse,
+      );
+      expect(label, equals(label.copyWith()));
+      expect(label.hashCode, equals(label.copyWith().hashCode));
+      expect(label, isNot(equals(label.copyWith(alternatives: const []))));
+      expect(
+        candidate,
+        equals(const ImageLabelCandidate(label: 'chien', confidence: 0.2)),
+      );
+      expect(
+        candidate.hashCode,
+        equals(
+          const ImageLabelCandidate(label: 'chien', confidence: 0.2).hashCode,
+        ),
+      );
+      expect(candidate.toString(), contains('chien'));
     });
 
     test('Measurement JSON roundtrip, OutboxEntry, BenchmarkRun, priority', () {

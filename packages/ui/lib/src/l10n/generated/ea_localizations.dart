@@ -762,6 +762,18 @@ abstract class EaLocalizations {
   /// In fr, this message translates to:
   /// **'Une erreur inattendue est survenue. Réessayez.'**
   String get errorUnexpected;
+
+  /// No description provided for @visionUncertainNote.
+  ///
+  /// In fr, this message translates to:
+  /// **'Résultat incertain : l'objet ne fait peut-être pas partie des classes connues du modèle.'**
+  String get visionUncertainNote;
+
+  /// No description provided for @visionAlternativesLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Autres possibilités : {labels}'**
+  String visionAlternativesLabel(String labels);
 }
 
 class _EaLocalizationsDelegate extends LocalizationsDelegate<EaLocalizations> {

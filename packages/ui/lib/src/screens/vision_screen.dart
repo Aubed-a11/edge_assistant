@@ -328,6 +328,9 @@ class VisionScreen extends ConsumerWidget {
   }
 }
 
+String _describeCandidate(ImageLabelCandidate candidate) =>
+    '${candidate.label} (${EaFormatters.formatPercent(candidate.confidence)})';
+
 class _VisionResultCard extends StatelessWidget {
   const new({
     required this.label,
@@ -426,6 +429,24 @@ class _VisionResultCard extends StatelessWidget {
               ],
             ),
           ),
+          if (label.isUncertain) ...[
+            const SizedBox(height: EaSpace.s3),
+            Text(
+              l10n.visionUncertainNote,
+              style: textTheme.bodyMedium?.copyWith(color: ea.warning),
+            ),
+          ],
+          if (label.alternatives.isNotEmpty) ...[
+            const SizedBox(height: EaSpace.s2),
+            Text(
+              l10n.visionAlternativesLabel(
+                label.alternatives.map(_describeCandidate).join(', '),
+              ),
+              style: textTheme.bodySmall?.copyWith(
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+          ],
           const SizedBox(height: EaSpace.s3),
           Text(
             '${l10n.visionModelLabel} · ${label.modelName}',
