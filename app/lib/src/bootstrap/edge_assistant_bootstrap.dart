@@ -359,6 +359,17 @@ Future<ProviderScope> buildLocalEnginesEdgeAssistantScope({
       metricsRecordedByPortDecoratorProvider.overrideWithValue(true),
       initialLastSyncAtProvider.overrideWithValue(runStore.readLastSyncAt),
       lastSyncRecorderProvider.overrideWithValue(runStore.writeLastSyncAt),
+      benchmarkRunPublisherProvider.overrideWithValue(
+        remoteStore is SupabaseMeasurementStoreAdapter
+            ? () async {
+                final publication = await publishTerminalBenchmarkRuns(
+                  runStore: runStore,
+                  adapter: remoteStore,
+                );
+                return publication.published;
+              }
+            : null,
+      ),
       benchmarkLifecycleHookProvider.overrideWithValue(
         BenchmarkLifecycleHook(
           onStarted: () async {

@@ -17,6 +17,7 @@ void main() {
     FakeWakeWordPort? wakeWord,
     FakePhoneActionPort? phoneAction,
     FakeOutboxPort? outbox,
+    Future<int> Function()? runPublisher,
   }) {
     final effectiveOutbox = outbox ?? FakeOutboxPort();
     final metrics = FakeMetricsPort(outbox: effectiveOutbox);
@@ -50,6 +51,7 @@ void main() {
         demoDeviceStateUpdaterProvider.overrideWithValue((next) async {
           deviceState.emit(next);
         }),
+        benchmarkRunPublisherProvider.overrideWithValue(runPublisher),
       ],
       child: MaterialApp(
         theme: eaTheme(),
@@ -259,6 +261,7 @@ void main() {
         routingRule: RoutingRule.defaultLocal,
       );
       outbox.enqueue(m);
+      var publishCalls = 0;
 
       await tester.pumpWidget(
         buildScope(
@@ -269,6 +272,10 @@ void main() {
             initialConfig: const Config(reduceMotion: true),
           ),
           outbox: outbox,
+          runPublisher: () async {
+            publishCalls++;
+            return 1;
+          },
         ),
       );
       await tester.pump();
@@ -296,6 +303,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('1 mesure(s) synchronisée(s).'), findsOneWidget);
+      // Benchmark runs follow the measurements so the back-office shows them.
+      expect(publishCalls, equals(1));
     });
 
     testWidgets('Hands-free WakeWordPort triggers VoicePipeline & Settings '

@@ -119,6 +119,14 @@ class SettingsController extends Notifier<SettingsState> {
       case Success<SyncResult>(:final value):
         await ref.read(pendingOutboxCountProvider.notifier).refresh();
         if (!ref.mounted) return;
+        final publishRuns = ref.read(benchmarkRunPublisherProvider);
+        if (publishRuns != null &&
+            value.skippedReason == null &&
+            !isRunningBenchmark) {
+          // A failure here is retried by the background sync later.
+          await publishRuns();
+          if (!ref.mounted) return;
+        }
         if (value.syncedCount > 0) {
           final now = DateTime.now().toUtc();
           ref.read(lastSyncAtProvider.notifier).recordSync(now);
