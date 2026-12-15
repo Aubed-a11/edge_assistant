@@ -176,6 +176,20 @@ void main() {
       expect(prompt.toString(), contains('containsSensitiveData: true'));
       expect(params.hashCode, equals(params2.hashCode));
       expect(params.toString(), contains('enableThinking: false'));
+      expect(params.repeatPenalty, equals(1.0));
+      expect(
+        params,
+        isNot(
+          equals(
+            const GenerationParams(
+              maxTokens: 64,
+              contextSize: 2048,
+              threads: 4,
+              repeatPenalty: 1.1,
+            ),
+          ),
+        ),
+      );
 
       final tokText = 'bonjou${String.fromCharCode(114)}';
       const provFallback = Provenance.fallback;

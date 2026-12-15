@@ -53,6 +53,7 @@ class GenerationParams {
     required this.threads,
     this.numGpuLayers = 0,
     this.temperature = 0.0,
+    this.repeatPenalty = 1.0,
   });
 
   /// Maximum tokens to generate.
@@ -70,6 +71,12 @@ class GenerationParams {
   /// Sampling temperature (`0.0` for reproducible outputs).
   final double temperature;
 
+  /// Penalty applied to recently generated tokens (`1.0` disables it).
+  ///
+  /// Small models decoded greedily tend to loop on the same phrase; a mild
+  /// penalty keeps answers deterministic without repetition.
+  final double repeatPenalty;
+
   /// Always `false`: thinking mode is strictly forbidden by architecture.
   bool get enableThinking => false;
 
@@ -81,15 +88,23 @@ class GenerationParams {
           other.contextSize == contextSize &&
           other.threads == threads &&
           other.numGpuLayers == numGpuLayers &&
-          other.temperature == temperature);
+          other.temperature == temperature &&
+          other.repeatPenalty == repeatPenalty);
 
   @override
-  int get hashCode =>
-      Object.hash(maxTokens, contextSize, threads, numGpuLayers, temperature);
+  int get hashCode => Object.hash(
+    maxTokens,
+    contextSize,
+    threads,
+    numGpuLayers,
+    temperature,
+    repeatPenalty,
+  );
 
   @override
   String toString() =>
       'GenerationParams(maxTokens: $maxTokens, contextSize: $contextSize, '
       'threads: $threads, numGpuLayers: $numGpuLayers, '
+      'temperature: $temperature, repeatPenalty: $repeatPenalty, '
       'enableThinking: $enableThinking)';
 }

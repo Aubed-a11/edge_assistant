@@ -3,6 +3,7 @@ library;
 
 import 'dart:convert';
 
+import 'package:application/src/use_cases/generation_defaults.dart';
 import 'package:domain/domain.dart';
 
 /// Summary returned after completing or cancelling a benchmark series.
@@ -36,9 +37,7 @@ class RunBenchmark {
     required this._deviceStatePort,
     required this._metricsPort,
     this._cloudLlm,
-    this._systemPrompt =
-        'Tu es un assistant. Réponds en français, '
-        'de manière claire et concise.',
+    this._systemPrompt = defaultAssistantSystemPrompt,
     UuidV7 Function()? idGenerator,
     DateTime Function()? now,
   }) : _idGenerator = idGenerator ?? UuidV7.generate,
@@ -100,12 +99,7 @@ class RunBenchmark {
 
     final measurements = <Measurement>[];
     final failures = <Failure>[];
-    final params = GenerationParams(
-      maxTokens: config.llmMaxTokens,
-      contextSize: config.llmContextSize,
-      threads: config.llmThreads,
-      numGpuLayers: config.llmNumGpuLayers,
-    );
+    final params = generationParamsFromConfig(config);
 
     var completedCount = 0;
     var cancelled = false;

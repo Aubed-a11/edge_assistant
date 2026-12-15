@@ -13,6 +13,7 @@ export 'package:application/src/routing/routing_strategy.dart';
 export 'package:application/src/use_cases/ask_question.dart';
 export 'package:application/src/use_cases/classify_image.dart';
 export 'package:application/src/use_cases/execute_command.dart';
+export 'package:application/src/use_cases/generation_defaults.dart';
 export 'package:application/src/use_cases/run_benchmark.dart';
 export 'package:application/src/use_cases/sync_measurements.dart';
 

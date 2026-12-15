@@ -46,6 +46,7 @@ class _ScriptedLlamaBackend implements LlamaCppBackend {
     required int numGpuLayers,
     required double temperature,
     required LlamaRawChunkCallback onChunk,
+    double repeatPenalty = 1.0,
     void Function(String log)? logger,
   }) async {
     final isWarmup = maxTokens == 1 && systemPrompt == 'Initialisation.';

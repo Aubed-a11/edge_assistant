@@ -6,6 +6,7 @@ import 'dart:convert';
 
 import 'package:application/src/routing/request_router.dart';
 import 'package:application/src/routing/routing_strategy.dart';
+import 'package:application/src/use_cases/generation_defaults.dart';
 import 'package:domain/domain.dart';
 
 /// Events emitted while [AskQuestion.execute] routes and streams an answer.
@@ -70,9 +71,7 @@ class AskQuestion {
     required this._router,
     required this._configPort,
     this._cloudLlm,
-    this._systemPrompt =
-        'Tu es un assistant. Réponds en français, '
-        'de manière claire et concise.',
+    this._systemPrompt = defaultAssistantSystemPrompt,
     UuidV7 Function()? idGenerator,
   }) : _idGenerator = idGenerator ?? UuidV7.generate;
 
@@ -124,12 +123,7 @@ class AskQuestion {
     final decision = (routeResult as Success<RouteDecision>).value;
     yield AskQuestionRouted(decision);
 
-    final params = GenerationParams(
-      maxTokens: config.llmMaxTokens,
-      contextSize: config.llmContextSize,
-      threads: config.llmThreads,
-      numGpuLayers: config.llmNumGpuLayers,
-    );
+    final params = generationParamsFromConfig(config);
 
     final targets = _resolveTargets(decision);
     final prompt = Prompt(

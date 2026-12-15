@@ -43,6 +43,15 @@ void main() {
       expect(completed.answer.bytesSentToCloud, equals(0));
       expect(localLlm.lastParams?.threads, equals(6));
       expect(localLlm.lastParams?.enableThinking, isFalse);
+      expect(localLlm.lastParams?.temperature, equals(0.0));
+      expect(
+        localLlm.lastParams?.repeatPenalty,
+        equals(defaultRepeatPenalty),
+      );
+      expect(
+        localLlm.lastPrompt?.systemPrompt,
+        equals(defaultAssistantSystemPrompt),
+      );
       expect(cloudLlm.callCount, equals(0));
     });
 
